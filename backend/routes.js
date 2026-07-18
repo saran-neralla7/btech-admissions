@@ -7,12 +7,26 @@ const db = require('./database');
 // Configure multer for file uploads
 const upload = multer({ storage: multer.memoryStorage() });
 
+let sseClients = [];
+
+const broadcastStatusChange = (studentId) => {
+  const payload = JSON.stringify({ type: 'status_change', studentId });
+  sseClients.forEach(client => {
+    try {
+      client.write(`data: ${payload}\n\n`);
+    } catch (err) {
+      console.error('Error writing to SSE client:', err);
+    }
+  });
+};
+
+// 1. Database-backed Authentication
 // 1. Database-backed Authentication
 router.post('/auth/login', async (req, res) => {
   const { username, password } = req.body;
   try {
     const user = await db.get('SELECT * FROM users WHERE username = $1', [username.trim()]);
-    if (user && user.password === password) {
+    if (user && db.verifyPassword(password, user.password)) {
       return res.json({ success: true, role: user.role, name: user.name, username: user.username });
     }
     return res.status(401).json({ success: false, message: 'Invalid credentials' });
@@ -45,7 +59,7 @@ router.post('/users', async (req, res) => {
     }
     await db.run(
       'INSERT INTO users (username, password, role, name) VALUES ($1, $2, $3, $4)',
-      [username.trim(), password, role, name.trim()]
+      [username.trim(), db.hashPassword(password), role, name.trim()]
     );
     return res.json({ success: true, message: 'User created successfully.' });
   } catch (error) {
@@ -69,7 +83,7 @@ router.put('/users/:id', async (req, res) => {
     if (password && password.trim()) {
       await db.run(
         'UPDATE users SET username = $1, password = $2, role = $3, name = $4 WHERE id = $5',
-        [username.trim(), password, role, name.trim(), userId]
+        [username.trim(), db.hashPassword(password), role, name.trim(), userId]
       );
     } else {
       await db.run(
@@ -603,6 +617,7 @@ router.post('/students/import', upload.single('file'), async (req, res) => {
       }
     }
 
+    broadcastStatusChange(null);
     return res.json({
       success: true,
       message: `Import complete. Inserted: ${inserted}, Updated: ${updated}, Dropouts: ${dropoutsCount}`,
@@ -631,16 +646,37 @@ router.post('/students/register-catb', async (req, res) => {
     const htVal = hallTicket ? hallTicket.trim() : 'CATB-' + Date.now();
     const rankVal = rank ? parseInt(rank) : 0;
 
-    await db.run(
-      'INSERT INTO students (hall_ticket, rank, name, gender, caste, region, allotted_category, branch, phase_name, category_id, subcategory_id, status, academic_year_id) ' +
-      'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
-      [htVal, rankVal, name.trim(), gender, caste, region, 'MANAGEMENT', branch, phaseName, categoryId, subcategoryId, 'form_filled', targetYearId]
-    );
+    // Execute within a PostgreSQL transaction with row locks
+    await db.run('BEGIN');
+    try {
+      const dept = await db.get('SELECT seats FROM departments WHERE short_name = $1 FOR UPDATE', [branch]);
+      if (dept) {
+        const occupied = await db.get(
+          'SELECT COUNT(*) as count FROM students WHERE branch = $1 AND academic_year_id = $2 AND status <> \'cancelled\'',
+          [branch, targetYearId]
+        );
+        if (parseInt(occupied.count) >= dept.seats) {
+          await db.run('ROLLBACK');
+          return res.status(400).json({ success: false, message: `The branch ${branch} has reached its maximum capacity of ${dept.seats} seats.` });
+        }
+      }
 
-    return res.json({ success: true, message: 'Student registered successfully under Category-B/SPOT.' });
+      await db.run(
+        'INSERT INTO students (hall_ticket, rank, name, gender, caste, region, allotted_category, branch, phase_name, category_id, subcategory_id, status, academic_year_id) ' +
+        'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
+        [htVal, rankVal, name.trim(), gender, caste, region, 'MANAGEMENT', branch, phaseName, categoryId, subcategoryId, 'form_filled', targetYearId]
+      );
+
+      await db.run('COMMIT');
+      broadcastStatusChange(null);
+      return res.json({ success: true, message: 'Student registered successfully under Category-B/SPOT.' });
+    } catch (e) {
+      await db.run('ROLLBACK');
+      throw e;
+    }
   } catch (error) {
     console.error(error);
-    return res.status(400).json({ success: false, message: 'Student with this Hall Ticket already exists.' });
+    return res.status(400).json({ success: false, message: error.message || 'Student with this Hall Ticket already exists.' });
   }
 });
 
@@ -763,6 +799,7 @@ router.post('/students/:id/form', async (req, res) => {
       );
     }
 
+    broadcastStatusChange(studentId);
     return res.json({ success: true, message: 'Student details submitted successfully!' });
   } catch (error) {
     console.error(error);
@@ -799,6 +836,7 @@ router.post('/students/:id/office', async (req, res) => {
       );
     }
 
+    broadcastStatusChange(studentId);
     return res.json({ success: true, message: 'Certificates checklist saved successfully.' });
   } catch (error) {
     console.error(error);
@@ -834,6 +872,7 @@ router.post('/students/:id/accounts', async (req, res) => {
       );
     }
 
+    broadcastStatusChange(studentId);
     return res.json({ success: true, message: 'Payment details saved successfully.' });
   } catch (error) {
     console.error(error);
@@ -851,6 +890,7 @@ router.post('/students/:id/coordinator/admit', async (req, res) => {
       [remarks || '', studentId]
     );
 
+    broadcastStatusChange(studentId);
     return res.json({ success: true, message: 'Student successfully admitted!' });
   } catch (error) {
     console.error(error);
@@ -867,11 +907,26 @@ router.post('/students/:id/coordinator/cancel', async (req, res) => {
       'UPDATE students SET status = \'cancelled\', coordinator_remarks = $1 WHERE id = $2',
       [remarks || 'Admission Cancelled (Not Interested)', studentId]
     );
+    broadcastStatusChange(studentId);
     return res.json({ success: true, message: 'Admission successfully marked as Cancelled.' });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ success: false, message: 'Error cancelling student' });
   }
+});
+
+// 13.5 SSE events stream for Live TV Queue
+router.get('/analytics/events', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.flushHeaders();
+
+  sseClients.push(res);
+
+  req.on('close', () => {
+    sseClients = sseClients.filter(c => c !== res);
+  });
 });
 
 // 14. Real-time Dashboard Analytics Engine

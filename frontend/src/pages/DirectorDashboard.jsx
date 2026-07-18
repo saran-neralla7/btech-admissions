@@ -19,6 +19,8 @@ export default function DirectorDashboard({ onShowToast, academicYearId }) {
   const [dirBranch, setDirBranch] = useState('');
   const [dirSearch, setDirSearch] = useState('');
   const [dirLoading, setDirLoading] = useState(false);
+  const [dirPage, setDirPage] = useState(1);
+  const dirItemsPerPage = 50;
 
   // Student Details Modal Inspection States
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
@@ -113,6 +115,7 @@ export default function DirectorDashboard({ onShowToast, academicYearId }) {
   };
 
   useEffect(() => {
+    setDirPage(1);
     fetchDirectoryStudents();
   }, [dirCategory, dirBranch, dirPhase, dirSearch, academicYearId]);
 
@@ -845,7 +848,7 @@ export default function DirectorDashboard({ onShowToast, academicYearId }) {
                     <td colSpan="8" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>No candidates found matching the filters.</td>
                   </tr>
                 ) : (
-                  directoryStudents.map(s => (
+                  directoryStudents.slice((dirPage - 1) * dirItemsPerPage, dirPage * dirItemsPerPage).map(s => (
                     <tr key={s.id} onClick={() => handleRowClick(s)} style={{ cursor: 'pointer' }} className="row-hover">
                       <td style={{ position: 'sticky', left: 0, background: 'white', zIndex: 9, fontWeight: 'bold', color: 'var(--primary)', fontSize: '0.85rem', borderRight: '1px solid var(--border-light)' }}>
                         {s.hall_ticket}
@@ -881,6 +884,35 @@ export default function DirectorDashboard({ onShowToast, academicYearId }) {
               </tbody>
             </table>
           </div>
+
+          {/* Directory Pagination Footer */}
+          {!dirLoading && directoryStudents.length > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.25rem', padding: '0.5rem 1rem', borderTop: '1px solid var(--border-light)' }}>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                Showing {((dirPage - 1) * dirItemsPerPage) + 1} to {Math.min(dirPage * dirItemsPerPage, directoryStudents.length)} of {directoryStudents.length} candidates
+              </span>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button 
+                  type="button"
+                  className="btn" 
+                  style={{ padding: '0.35rem 0.75rem', border: '1px solid var(--border-medium)', background: 'white', fontSize: '0.8rem' }}
+                  disabled={dirPage === 1}
+                  onClick={() => setDirPage(prev => prev - 1)}
+                >
+                  Previous
+                </button>
+                <button 
+                  type="button"
+                  className="btn" 
+                  style={{ padding: '0.35rem 0.75rem', border: '1px solid var(--border-medium)', background: 'white', fontSize: '0.8rem' }}
+                  disabled={dirPage * dirItemsPerPage >= directoryStudents.length}
+                  onClick={() => setDirPage(prev => prev + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

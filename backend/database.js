@@ -1,4 +1,19 @@
 const { Client, Pool } = require('pg');
+const crypto = require('crypto');
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, storedValue) {
+  if (!storedValue || !storedValue.includes(':')) return false;
+  const [salt, hash] = storedValue.split(':');
+  const checkHash = crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
+  return hash === checkHash;
+}
+
 
 const host = process.env.PGHOST || '127.0.0.1';
 const port = process.env.PGPORT || 5432;
@@ -332,11 +347,11 @@ const seedData = async () => {
     // 5. Seed default login accounts if empty
     const usersCount = await get('SELECT COUNT(*) as count FROM users');
     if (parseInt(usersCount.count) === 0) {
-      await run("INSERT INTO users (username, password, role, name) VALUES ('admin', 'admin', 'admin', 'Administrator')");
-      await run("INSERT INTO users (username, password, role, name) VALUES ('director', 'director', 'director', 'Director')");
-      await run("INSERT INTO users (username, password, role, name) VALUES ('admissions', 'admissions', 'coordinator', 'Admissions Coordinator')");
-      await run("INSERT INTO users (username, password, role, name) VALUES ('office', 'office', 'office', 'Office Verification Staff')");
-      await run("INSERT INTO users (username, password, role, name) VALUES ('accounts', 'accounts', 'accounts', 'Accounts Officer')");
+      await run("INSERT INTO users (username, password, role, name) VALUES ('admin', $1, 'admin', 'Administrator')", [hashPassword('admin')]);
+      await run("INSERT INTO users (username, password, role, name) VALUES ('director', $1, 'director', 'Director')", [hashPassword('director')]);
+      await run("INSERT INTO users (username, password, role, name) VALUES ('admissions', $1, 'coordinator', 'Admissions Coordinator')", [hashPassword('admissions')]);
+      await run("INSERT INTO users (username, password, role, name) VALUES ('office', $1, 'office', 'Office Verification Staff')", [hashPassword('office')]);
+      await run("INSERT INTO users (username, password, role, name) VALUES ('accounts', $1, 'accounts', 'Accounts Officer')", [hashPassword('accounts')]);
       console.log('Default login accounts seeded.');
     }
 
@@ -350,5 +365,7 @@ module.exports = {
   run,
   all,
   get,
-  initDB
+  initDB,
+  hashPassword,
+  verifyPassword
 };
