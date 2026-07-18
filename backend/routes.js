@@ -3,6 +3,7 @@ const router = express.Router();
 const multer = require('multer');
 const XLSX = require('xlsx');
 const db = require('./database');
+const jwt = require('./jwt');
 
 // Configure multer for file uploads
 const upload = multer({ storage: multer.memoryStorage() });
@@ -20,14 +21,63 @@ const broadcastStatusChange = (studentId) => {
   });
 };
 
-// 1. Database-backed Authentication
+// Authentication & Role Check Middlewares
+const authenticateToken = (req, res, next) => {
+  // Allow login, student login, config reads, and SSE connection routes to load without token verification
+  const publicRoutes = ['/auth/login', '/auth/student-login', '/analytics/events'];
+  if (publicRoutes.some(route => req.path.startsWith(route))) {
+    return next();
+  }
+
+  // Also allow GET /config (read-only settings queries for student portal & logins)
+  if (req.path.startsWith('/config') && req.method === 'GET') {
+    return next();
+  }
+
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Access Denied: Session Token Required' });
+  }
+
+  const decoded = jwt.verifyToken(token);
+  if (!decoded) {
+    return res.status(403).json({ success: false, message: 'Access Denied: Session Expired or Invalid' });
+  }
+
+  req.user = decoded;
+  next();
+};
+
+const requireRole = (roles) => {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({ success: false, message: 'Access Denied: Unauthorized Action' });
+    }
+    next();
+  };
+};
+
+// Mount global authorization middleware
+router.use(authenticateToken);
+
+// Restrict all non-GET config endpoints to admins
+router.use('/config', (req, res, next) => {
+  if (req.method !== 'GET') {
+    return requireRole(['admin'])(req, res, next);
+  }
+  next();
+});
+
 // 1. Database-backed Authentication
 router.post('/auth/login', async (req, res) => {
   const { username, password } = req.body;
   try {
     const user = await db.get('SELECT * FROM users WHERE username = $1', [username.trim()]);
     if (user && db.verifyPassword(password, user.password)) {
-      return res.json({ success: true, role: user.role, name: user.name, username: user.username });
+      const token = jwt.signToken({ id: user.id, username: user.username, role: user.role });
+      return res.json({ success: true, token, role: user.role, name: user.name, username: user.username });
     }
     return res.status(401).json({ success: false, message: 'Invalid credentials' });
   } catch (error) {
@@ -37,7 +87,7 @@ router.post('/auth/login', async (req, res) => {
 });
 
 // 1.2 User Management CRUD
-router.get('/users', async (req, res) => {
+router.get('/users', requireRole(['admin']), async (req, res) => {
   try {
     const users = await db.all('SELECT id, username, role, name, created_at FROM users ORDER BY id ASC');
     return res.json({ success: true, users });
@@ -47,7 +97,7 @@ router.get('/users', async (req, res) => {
   }
 });
 
-router.post('/users', async (req, res) => {
+router.post('/users', requireRole(['admin']), async (req, res) => {
   const { username, password, role, name } = req.body;
   if (!username || !password || !role || !name) {
     return res.status(400).json({ success: false, message: 'All fields are required.' });
@@ -68,7 +118,7 @@ router.post('/users', async (req, res) => {
   }
 });
 
-router.put('/users/:id', async (req, res) => {
+router.put('/users/:id', requireRole(['admin']), async (req, res) => {
   const { username, password, role, name } = req.body;
   const userId = req.params.id;
   if (!username || !role || !name) {
@@ -98,7 +148,7 @@ router.put('/users/:id', async (req, res) => {
   }
 });
 
-router.delete('/users/:id', async (req, res) => {
+router.delete('/users/:id', requireRole(['admin']), async (req, res) => {
   const userId = req.params.id;
   try {
     const user = await db.get('SELECT username FROM users WHERE id = $1', [userId]);
@@ -452,7 +502,7 @@ router.get('/students/sample-excel', async (req, res) => {
 });
 
 // GET download database backup as structured JSON
-router.get('/backup/download', async (req, res) => {
+router.get('/backup/download', requireRole(['admin']), async (req, res) => {
   try {
     const tables = [
       'academic_years',

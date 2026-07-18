@@ -6,6 +6,24 @@ import OfficePortal from './pages/OfficePortal';
 import AccountsPortal from './pages/AccountsPortal';
 import CoordinatorPortal from './pages/CoordinatorPortal';
 
+// Automatically intercept all fetch requests and inject JWT auth token if available
+const originalFetch = window.fetch;
+window.fetch = async (url, options = {}) => {
+  const token = localStorage.getItem('token');
+  const headers = { ...options.headers };
+  if (token && url.toString().includes('/api')) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  const response = await originalFetch(url, { ...options, headers });
+  
+  if ((response.status === 401 || response.status === 403) && !url.toString().includes('/api/auth/login')) {
+    localStorage.removeItem('token');
+    window.dispatchEvent(new Event('auth-logout'));
+  }
+  return response;
+};
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [usernameInput, setUsernameInput] = useState('');
@@ -45,6 +63,13 @@ export default function App() {
 
   useEffect(() => {
     fetchConfig();
+    
+    const handleAuthLogout = () => {
+      setUser(null);
+      showToast('Session expired. Please log in again.', 'danger');
+    };
+    window.addEventListener('auth-logout', handleAuthLogout);
+    return () => window.removeEventListener('auth-logout', handleAuthLogout);
   }, []);
 
   const handleStaffLogin = async (e) => {
@@ -58,7 +83,8 @@ export default function App() {
       });
       const data = await res.json();
       if (data.success) {
-        setUser({ role: data.role, name: data.name, username: data.role });
+        localStorage.setItem('token', data.token);
+        setUser({ role: data.role, name: data.name, username: data.username });
         showToast(`Logged in as ${data.name}`, 'success');
         setUsernameInput('');
         setPasswordInput('');
@@ -76,6 +102,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    localStorage.removeItem('token');
     setUser(null);
     showToast('Logged out successfully', 'info');
   };
