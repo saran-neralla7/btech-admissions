@@ -6,7 +6,7 @@ export default function CoordinatorPortal({ onShowToast, academicYearId }) {
   const [departments, setDepartments] = useState([]);
   const [filterCat, setFilterCat] = useState('');
   const [filterBranch, setFilterBranch] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  const [filterStatus, setFilterStatus] = useState('fee_paid');
   const [search, setSearch] = useState('');
   
   const [students, setStudents] = useState([]);
@@ -202,9 +202,9 @@ export default function CoordinatorPortal({ onShowToast, academicYearId }) {
             <select className="form-control" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
               <option value="">All Statuses</option>
               <option value="imported">Allotted (Not Reported)</option>
-              <option value="form_filled">Form Completed</option>
-              <option value="certificates_verified">Certs Audited</option>
-              <option value="fee_paid">Fee Paid</option>
+              <option value="form_filled">Form Completed (Pending Office)</option>
+              <option value="certificates_verified">Certs Audited (Pending Accounts)</option>
+              <option value="fee_paid">Fee Paid (Waiting for Coordinator)</option>
               <option value="admitted">Admitted</option>
               <option value="cancelled">Cancelled</option>
             </select>

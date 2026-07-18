@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-export default function OfficePortal({ onShowToast }) {
+export default function OfficePortal({ onShowToast, academicYearId }) {
   const [search, setSearch] = useState('');
   const [students, setStudents] = useState([]);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -9,28 +9,41 @@ export default function OfficePortal({ onShowToast }) {
   const [isVerified, setIsVerified] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  // Department Filters & Queue tabs
+  const [departments, setDepartments] = useState([]);
+  const [selectedBranch, setSelectedBranch] = useState('ALL');
+  const [showOnlyWaiting, setShowOnlyWaiting] = useState(true);
+
   const fetchStudents = async () => {
-    if (!search.trim()) return;
     try {
-      const res = await fetch(`/api/students?search=${encodeURIComponent(search.trim())}`);
+      let url = `/api/students?academicYearId=${academicYearId || ''}`;
+      if (selectedBranch !== 'ALL') {
+        url += `&branch=${selectedBranch}`;
+      }
+      if (!showOnlyWaiting && search.trim()) {
+        url += `&search=${encodeURIComponent(search.trim())}`;
+      }
+      
+      const res = await fetch(url);
       const data = await res.json();
       if (data.success) {
-        setStudents(data.students);
+        if (showOnlyWaiting) {
+          // Waiting candidates: form completed or certificate verification failed/pending
+          const waiting = data.students.filter(s => s.status === 'form_filled' || s.status === 'certificates_not_submitted');
+          setStudents(waiting);
+        } else {
+          setStudents(data.students);
+        }
       }
     } catch (err) {
       console.error(err);
-      onShowToast('Error searching students', 'danger');
+      onShowToast('Error loading students queue', 'danger');
     }
   };
 
   useEffect(() => {
-    const delayDebounce = setTimeout(() => {
-      if (search.trim()) fetchStudents();
-      else setStudents([]);
-    }, 300);
-
-    return () => clearTimeout(delayDebounce);
-  }, [search]);
+    fetchStudents();
+  }, [academicYearId, selectedBranch, showOnlyWaiting, search]);
 
   const loadConfig = async () => {
     try {
@@ -38,6 +51,7 @@ export default function OfficePortal({ onShowToast }) {
       const data = await res.json();
       if (data.success) {
         setCertificates(data.certificates);
+        setDepartments(data.departments || []);
       }
     } catch (err) {
       console.error(err);
@@ -100,6 +114,7 @@ export default function OfficePortal({ onShowToast }) {
       const data = await res.json();
       if (data.success) {
         onShowToast('Certificates checklist saved successfully', 'success');
+        fetchStudents(); // Refresh waiting list queue
         
         // Refresh selected student details
         const refreshRes = await fetch(`/api/students/${selectedStudent.id}`);
@@ -122,21 +137,82 @@ export default function OfficePortal({ onShowToast }) {
       {/* Left Search column */}
       <div className="card" style={{ gridColumn: 'span 1', height: 'fit-content' }}>
         <h3 style={{ marginBottom: '1rem', fontWeight: 800 }}>Office Verification</h3>
-        <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-          <label>Search Student</label>
-          <input 
-            type="text" 
+        {/* Branch Filter Selector */}
+        <div className="form-group" style={{ marginBottom: '1rem' }}>
+          <label style={{ fontSize: '0.8rem', fontWeight: 'bold' }}>Department / Branch</label>
+          <select 
             className="form-control" 
-            placeholder="Search by Name, Rank, HT No" 
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+            value={selectedBranch} 
+            onChange={e => setSelectedBranch(e.target.value)}
+            style={{ fontSize: '0.8rem', padding: '0.35rem 0.5rem', height: 'auto' }}
+          >
+            <option value="ALL">All Departments</option>
+            {departments.map(d => (
+              <option key={d.id} value={d.short_name}>{d.short_name} - {d.name}</option>
+            ))}
+          </select>
         </div>
+
+        {/* Tab switchers */}
+        <div style={{ display: 'flex', border: '1px solid var(--border-medium)', borderRadius: '8px', overflow: 'hidden', background: '#f1f5f9', padding: '2px', marginBottom: '1.25rem' }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => { setShowOnlyWaiting(true); setSearch(''); }}
+            style={{
+              flex: 1,
+              border: 'none',
+              background: showOnlyWaiting ? 'var(--primary)' : 'transparent',
+              color: showOnlyWaiting ? 'white' : 'var(--text-secondary)',
+              fontSize: '0.75rem',
+              fontWeight: 'bold',
+              padding: '0.45rem 0.25rem',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              transition: 'all 0.15s'
+            }}
+          >
+            Waiting Queue ({students.length})
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setShowOnlyWaiting(false)}
+            style={{
+              flex: 1,
+              border: 'none',
+              background: !showOnlyWaiting ? 'var(--primary)' : 'transparent',
+              color: !showOnlyWaiting ? 'white' : 'var(--text-secondary)',
+              fontSize: '0.75rem',
+              fontWeight: 'bold',
+              padding: '0.45rem 0.25rem',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              transition: 'all 0.15s'
+            }}
+          >
+            Search All
+          </button>
+        </div>
+
+        {!showOnlyWaiting && (
+          <div className="form-group" style={{ marginBottom: '1rem' }}>
+            <label style={{ fontSize: '0.8rem' }}>Search Student</label>
+            <input 
+              type="text" 
+              className="form-control" 
+              placeholder="Search Name, Rank, HT..." 
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              style={{ fontSize: '0.8rem', padding: '0.35rem 0.75rem' }}
+            />
+          </div>
+        )}
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
           {students.length === 0 ? (
             <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', textAlign: 'center', padding: '1rem' }}>
-              {search ? 'No student found' : 'Enter search terms...'}
+              {showOnlyWaiting ? 'No candidates waiting for verification.' : search ? 'No student found' : 'Enter search terms...'}
             </div>
           ) : (
             students.map(s => (

@@ -28,6 +28,8 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   
   // Academic Years state
   const [academicYears, setAcademicYears] = useState([]);
@@ -64,6 +66,13 @@ export default function App() {
   useEffect(() => {
     fetchConfig();
     
+    // Load remembered staff username if set
+    const savedUsername = localStorage.getItem('rememberedUsername');
+    if (savedUsername) {
+      setUsernameInput(savedUsername);
+      setRememberMe(true);
+    }
+    
     const handleAuthLogout = () => {
       setUser(null);
       showToast('Session expired. Please log in again.', 'danger');
@@ -84,6 +93,11 @@ export default function App() {
       const data = await res.json();
       if (data.success) {
         localStorage.setItem('token', data.token);
+        if (rememberMe) {
+          localStorage.setItem('rememberedUsername', usernameInput.trim());
+        } else {
+          localStorage.removeItem('rememberedUsername');
+        }
         setUser({ role: data.role, name: data.name, username: data.username });
         showToast(`Logged in as ${data.name}`, 'success');
         setUsernameInput('');
@@ -200,10 +214,10 @@ export default function App() {
                         required
                       />
                     </div>
-                    <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+                    <div className="form-group" style={{ marginBottom: '1.25rem' }}>
                       <label>Password</label>
                       <input 
-                        type="password" 
+                        type={showPassword ? 'text' : 'password'} 
                         className="form-control" 
                         placeholder="Enter password"
                         value={passwordInput}
@@ -211,6 +225,28 @@ export default function App() {
                         required
                       />
                     </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', margin: 0, fontWeight: 'normal' }}>
+                        <input 
+                          type="checkbox" 
+                          checked={rememberMe} 
+                          onChange={e => setRememberMe(e.target.checked)}
+                          style={{ cursor: 'pointer' }}
+                        />
+                        Remember Me
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', margin: 0, fontWeight: 'normal' }}>
+                        <input 
+                          type="checkbox" 
+                          checked={showPassword} 
+                          onChange={e => setShowPassword(e.target.checked)}
+                          style={{ cursor: 'pointer' }}
+                        />
+                        Show Password
+                      </label>
+                    </div>
+
                     <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
                       Log In as Staff
                     </button>
