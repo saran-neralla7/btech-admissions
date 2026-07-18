@@ -141,6 +141,87 @@ export default function AdminPanel({ onShowToast, academicYearId, onReloadConfig
   const [dirLoading, setDirLoading] = useState(false);
   const [liveTVStudents, setLiveTVStudents] = useState([]);
 
+  // User Management States
+  const [usersList, setUsersList] = useState([]);
+  const [editingUser, setEditingUser] = useState(null);
+  const [userForm, setUserForm] = useState({ name: '', username: '', password: '', role: 'office' });
+
+  const fetchUsers = async () => {
+    try {
+      const res = await fetch('/api/users');
+      const data = await res.json();
+      if (data.success) {
+        setUsersList(data.users);
+      }
+    } catch (err) {
+      console.error(err);
+      onShowToast('Failed to load login accounts', 'danger');
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'logins') {
+      fetchUsers();
+    }
+  }, [activeTab]);
+
+  const handleSaveUser = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const isEdit = !!editingUser;
+      const url = isEdit ? `/api/users/${editingUser.id}` : '/api/users';
+      const method = isEdit ? 'PUT' : 'POST';
+      const body = isEdit ? editingUser : userForm;
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (data.success) {
+        onShowToast(data.message || 'Saved successfully', 'success');
+        setEditingUser(null);
+        setUserForm({ name: '', username: '', password: '', role: 'office' });
+        fetchUsers();
+      } else {
+        onShowToast(data.message || 'Action failed', 'danger');
+      }
+    } catch (err) {
+      console.error(err);
+      onShowToast('Network error saving user', 'danger');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async (id, username) => {
+    if (username === 'admin') {
+      onShowToast('Cannot delete the primary admin account', 'warning');
+      return;
+    }
+    if (!window.confirm(`Are you sure you want to delete login account "${username}"?`)) {
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        onShowToast(data.message || 'User deleted successfully', 'success');
+        fetchUsers();
+      } else {
+        onShowToast(data.message || 'Delete failed', 'danger');
+      }
+    } catch (err) {
+      console.error(err);
+      onShowToast('Network error deleting user', 'danger');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const loadConfig = async () => {
     try {
       const res = await fetch('/api/config');
@@ -853,6 +934,7 @@ export default function AdminPanel({ onShowToast, academicYearId, onReloadConfig
               <button className={`tab-link ${activeTab === 'certs' ? 'active' : ''}`} onClick={() => setActiveTab('certs')}>Certificates Config</button>
               <button className={`tab-link ${activeTab === 'years' ? 'active' : ''}`} onClick={() => setActiveTab('years')}>Academic Years</button>
               <button className={`tab-link ${activeTab === 'categories' ? 'active' : ''}`} onClick={() => setActiveTab('categories')}>Categories & Phases</button>
+              <button className={`tab-link ${activeTab === 'logins' ? 'active' : ''}`} onClick={() => setActiveTab('logins')}>User Management</button>
             </>
           )}
 
@@ -1502,6 +1584,163 @@ export default function AdminPanel({ onShowToast, academicYearId, onReloadConfig
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {!loading && activeTab === 'logins' && (
+        <div className="grid-2">
+          {/* Add/Edit Login Form Card */}
+          <div className="card">
+            <h3 style={{ marginBottom: '1.5rem', fontWeight: 800 }}>
+              {editingUser ? 'Edit Login Account' : 'Create New Login Account'}
+            </h3>
+            <form onSubmit={handleSaveUser}>
+              <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                <label>Display Name *</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="e.g. John Doe"
+                  value={editingUser ? editingUser.name : userForm.name}
+                  onChange={e => editingUser 
+                    ? setEditingUser({ ...editingUser, name: e.target.value })
+                    : setUserForm({ ...userForm, name: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                <label>Username *</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="e.g. john_office"
+                  value={editingUser ? editingUser.username : userForm.username}
+                  onChange={e => editingUser
+                    ? setEditingUser({ ...editingUser, username: e.target.value })
+                    : setUserForm({ ...userForm, username: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                <label>
+                  {editingUser ? 'Password (Leave blank to keep current)' : 'Password *'}
+                </label>
+                <input
+                  type="password"
+                  className="form-control"
+                  placeholder={editingUser ? '••••••••' : 'Enter passcode'}
+                  value={editingUser ? (editingUser.password || '') : userForm.password}
+                  onChange={e => editingUser
+                    ? setEditingUser({ ...editingUser, password: e.target.value })
+                    : setUserForm({ ...userForm, password: e.target.value })
+                  }
+                  required={!editingUser}
+                />
+              </div>
+
+              <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+                <label>Role Assignment *</label>
+                <select
+                  className="form-control"
+                  value={editingUser ? editingUser.role : userForm.role}
+                  onChange={e => editingUser
+                    ? setEditingUser({ ...editingUser, role: e.target.value })
+                    : setUserForm({ ...userForm, role: e.target.value })
+                  }
+                  required
+                >
+                  <option value="admin">Administrator (Full Access)</option>
+                  <option value="director">Director (Reports & Metrics)</option>
+                  <option value="coordinator">Admissions Coordinator (Final Admitter)</option>
+                  <option value="office">Office Verification Staff (Documents Desk)</option>
+                  <option value="accounts">Accounts Officer (Fee Desk)</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                  {editingUser ? 'Update Login' : 'Create Login'}
+                </button>
+                {editingUser && (
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ border: '1px solid var(--border-medium)' }}
+                    onClick={() => setEditingUser(null)}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+
+          {/* Logins List Card */}
+          <div className="card">
+            <h3 style={{ marginBottom: '1.5rem', fontWeight: 800 }}>Authorized Staff Logins</h3>
+            <div className="table-responsive">
+              <table className="table-custom" style={{ width: '100%' }}>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usersList.length === 0 ? (
+                    <tr>
+                      <td colSpan="4" style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
+                        No users configured.
+                      </td>
+                    </tr>
+                  ) : (
+                    usersList.map(u => (
+                      <tr key={u.id}>
+                        <td><strong>{u.name}</strong></td>
+                        <td><code>{u.username}</code></td>
+                        <td>
+                          <span className={`badge ${
+                            u.role === 'admin' ? 'badge-success' :
+                            u.role === 'director' ? 'badge-info' : 'badge-warning'
+                          }`} style={{ fontSize: '0.7rem' }}>
+                            {u.role === 'admin' ? 'Admin' :
+                             u.role === 'director' ? 'Director' :
+                             u.role === 'coordinator' ? 'Coordinator' :
+                             u.role === 'office' ? 'Office Desk' : 'Accounts Desk'}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <button
+                              className="btn"
+                              style={{ padding: '0.25rem 0.5rem', fontSize: '0.7rem', color: 'var(--primary)', border: '1px solid var(--border-light)', background: 'white' }}
+                              onClick={() => setEditingUser({ id: u.id, name: u.name, username: u.username, password: '', role: u.role })}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="btn"
+                              style={{ padding: '0.25rem 0.5rem', fontSize: '0.7rem', color: 'var(--color-danger)', border: '1px solid var(--border-light)', background: 'white' }}
+                              onClick={() => handleDeleteUser(u.id, u.username)}
+                              disabled={u.username === 'admin'}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

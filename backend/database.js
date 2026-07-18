@@ -206,6 +206,16 @@ const initDB = async () => {
       // Ignored if they already exist
     }
 
+    // 13. System Users
+    await run(`CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      username VARCHAR(255) NOT NULL UNIQUE,
+      password VARCHAR(255) NOT NULL,
+      role VARCHAR(100) NOT NULL,
+      name VARCHAR(255) NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+
     console.log('PostgreSQL database tables verified/created successfully.');
 
     // Seed Initial Data
@@ -317,6 +327,17 @@ const seedData = async () => {
       console.log('Detecting empty historical data ledger. Starting automatic 2025 allotment data import...');
       const importer = require('./import_2025');
       await importer.runImport(year2025Id);
+    }
+
+    // 5. Seed default login accounts if empty
+    const usersCount = await get('SELECT COUNT(*) as count FROM users');
+    if (parseInt(usersCount.count) === 0) {
+      await run("INSERT INTO users (username, password, role, name) VALUES ('admin', 'admin', 'admin', 'Administrator')");
+      await run("INSERT INTO users (username, password, role, name) VALUES ('director', 'director', 'director', 'Director')");
+      await run("INSERT INTO users (username, password, role, name) VALUES ('admissions', 'admissions', 'coordinator', 'Admissions Coordinator')");
+      await run("INSERT INTO users (username, password, role, name) VALUES ('office', 'office', 'office', 'Office Verification Staff')");
+      await run("INSERT INTO users (username, password, role, name) VALUES ('accounts', 'accounts', 'accounts', 'Accounts Officer')");
+      console.log('Default login accounts seeded.');
     }
 
   } catch (error) {

@@ -7,24 +7,96 @@ const db = require('./database');
 // Configure multer for file uploads
 const upload = multer({ storage: multer.memoryStorage() });
 
-// 1. Mock Authentication
-router.post('/auth/login', (req, res) => {
+// 1. Database-backed Authentication
+router.post('/auth/login', async (req, res) => {
   const { username, password } = req.body;
-
-  const credentials = {
-    admin: { role: 'admin', name: 'Administrator' },
-    director: { role: 'director', name: 'Director' },
-    admissions: { role: 'coordinator', name: 'Admissions Coordinator' },
-    office: { role: 'office', name: 'Office Verification Staff' },
-    accounts: { role: 'accounts', name: 'Accounts Officer' }
-  };
-
-  const user = credentials[username];
-  if (user && password === username) {
-    return res.json({ success: true, ...user });
+  try {
+    const user = await db.get('SELECT * FROM users WHERE username = $1', [username.trim()]);
+    if (user && user.password === password) {
+      return res.json({ success: true, role: user.role, name: user.name, username: user.username });
+    }
+    return res.status(401).json({ success: false, message: 'Invalid credentials' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: 'Authentication error' });
   }
+});
 
-  return res.status(401).json({ success: false, message: 'Invalid credentials' });
+// 1.2 User Management CRUD
+router.get('/users', async (req, res) => {
+  try {
+    const users = await db.all('SELECT id, username, role, name, created_at FROM users ORDER BY id ASC');
+    return res.json({ success: true, users });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: 'Error retrieving users' });
+  }
+});
+
+router.post('/users', async (req, res) => {
+  const { username, password, role, name } = req.body;
+  if (!username || !password || !role || !name) {
+    return res.status(400).json({ success: false, message: 'All fields are required.' });
+  }
+  try {
+    const existing = await db.get('SELECT id FROM users WHERE username = $1', [username.trim()]);
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'Username already exists.' });
+    }
+    await db.run(
+      'INSERT INTO users (username, password, role, name) VALUES ($1, $2, $3, $4)',
+      [username.trim(), password, role, name.trim()]
+    );
+    return res.json({ success: true, message: 'User created successfully.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: 'Error creating user' });
+  }
+});
+
+router.put('/users/:id', async (req, res) => {
+  const { username, password, role, name } = req.body;
+  const userId = req.params.id;
+  if (!username || !role || !name) {
+    return res.status(400).json({ success: false, message: 'Name, username, and role are required.' });
+  }
+  try {
+    const existing = await db.get('SELECT id FROM users WHERE username = $1 AND id <> $2', [username.trim(), userId]);
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'Username is taken by another user.' });
+    }
+
+    if (password && password.trim()) {
+      await db.run(
+        'UPDATE users SET username = $1, password = $2, role = $3, name = $4 WHERE id = $5',
+        [username.trim(), password, role, name.trim(), userId]
+      );
+    } else {
+      await db.run(
+        'UPDATE users SET username = $1, role = $2, name = $3 WHERE id = $4',
+        [username.trim(), role, name.trim(), userId]
+      );
+    }
+    return res.json({ success: true, message: 'User updated successfully.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: 'Error updating user' });
+  }
+});
+
+router.delete('/users/:id', async (req, res) => {
+  const userId = req.params.id;
+  try {
+    const user = await db.get('SELECT username FROM users WHERE id = $1', [userId]);
+    if (user && user.username === 'admin') {
+      return res.status(400).json({ success: false, message: 'Cannot delete the primary administrator account.' });
+    }
+    await db.run('DELETE FROM users WHERE id = $1', [userId]);
+    return res.json({ success: true, message: 'User deleted successfully.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: 'Error deleting user' });
+  }
 });
 
 // 2. Student validation login
