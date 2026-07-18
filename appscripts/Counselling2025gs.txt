@@ -1,0 +1,312 @@
+
+Menlo-Regular;
+;;;;;
+;;;;;
+
+;;;;;
+;;;;;
+
+
+
+
+
+
+// -------------------- GVP Counselling Report 2025 Web App --------------------
+
+// Main entry point for web app
+
+function doGet(e) 
+
+  return HtmlService.createHtmlOutput(htmlTemplate())
+    .setTitle("GVP Counselling Report 2025")
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+
+
+
+// ---------- HTML embedded inside GS ----------
+
+function htmlTemplate() 
+
+  return `
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GVP Counselling Report 2025</title>
+<style>
+body  font-family: Arial, sans-serif; margin:0; padding:0; background:#f9f9f9; color:#222;
+.page  max-width:1100px; margin:0 auto; padding:12px;
+.brand  text-align:center; padding:14px 8px 6px 8px; background:#f0f4ff; border-radius:6px; 
+.brand h1  margin:6px 0; font-size:16px; 
+.brand h2  margin:4px 0; font-size:13px; font-weight:600; 
+.brand p  margin:6px 0; font-size:12px; color:#333; 
+.tabs  display:flex; flex-wrap:wrap; gap:6px; justify-content:center;
+.tab-row  display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:6px; 
+.tab-btn  background:#1976d2; color:#fff; border:none; padding:8px 10px; border-radius:6px; cursor:pointer; min-width:66px; text-align:center; font-weight:600; white-space:nowrap; 
+.tab-btn.active  background:#0b4fa0; 
+.panel  margin-top:14px; background:#fff; border-radius:8px; padding:12px; box-shadow:0 1px 4px rgba(0,0,0,0.08); 
+.table-wrap  overflow:auto; max-width:100%; 
+table  border-collapse:collapse; width:100%; min-width:800px; 
+th,td  padding:6px; border:1px solid #ccc; text-align:center; vertical-align:middle; font-size:12px; 
+th  background:#eef5ff; font-weight:700; position:sticky; top:0; z-index:2; 
+.center  display:flex; justify-content:center; align-items:center; margin-top:6px; font-size:12px; color:#555;
+@media(max-width:520px) 
+  .brand h1font-size:14px; 
+  .brand h2font-size:11px; 
+  th,tdpadding:4px;font-size:10px; 
+  .tab-btnfont-size:10px;padding:6px; min-width:50px;
+
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="brand">
+    <h1>GAYATRI VIDYA PARISHAD COLLEGE FOR DEGREE AND PG COURSES (A)</h1>
+    <h2>Affiliated to Andhra University || Accredited by NAAC and NBA</h2>
+    <p>VISAKHAPATNAM</p>
+    <h2 style="margin:4px 0; font-weight:600; font-size:14px;">ENGINEERING AND TECHNOLOGY</h2>
+    <h2 style="margin:6px 0; font-weight:bold; text-decoration:underline; font-size:16px;">
+      EAPCET-2025 COUNSELLING REPORT ANALYSIS
+    </h2>
+  </div>
+
+  <!-- Tabs in two rows -->
+  <div class="tab-row" id="tabsBranches"></div>
+  <div class="tab-row" id="tabsSummary"></div>
+
+  <div id="content" class="panel">
+    <div id="loader" class="center">Loading</div>
+    <div id="tableArea"></div>
+  </div>
+</div>
+
+<script>
+const TABS_BRANCHES = [
+  id:'CE', label:'CE', fn:'getFinalCE',
+  id:'CSE', label:'CSE', fn:'getFinalCSE',
+  id:'CSM', label:'CSM', fn:'getFinalCSM',
+  id:'ECE', label:'ECE', fn:'getFinalECE',
+  id:'ME', label:'ME', fn:'getFinalME'
+];
+
+const TABS_SUMMARY = [
+  id:'SUMMARY', label:'Summary', fn:'getSummary',
+  id:'FINALSUMMARY', label:'Final Summary', fn:'getSummaryFinal', //  added
+  id:'DAILYSUM', label:'Daily Summary', fn:'Summary_Daily',
+  id:'CATEGORY', label:'Category Wise Summary', fn:'getCategorySummary',
+  id:'DROPOUTS', label:'Dropouts', fn:'getMissingAll',
+  id:'SLIDED', label:'Slided', fn:'getTransferredAll'
+];
+
+const tableArea = document.getElementById('tableArea');
+const loader = document.getElementById('loader');
+
+function createTabs()
+  const branchesContainer = document.getElementById('tabsBranches');
+  TABS_BRANCHES.forEach((t, idx)=>
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn';
+    btn.textContent = t.label;
+    btn.dataset.fn = t.fn;
+    btn.onclick = onTabClick;
+    branchesContainer.appendChild(btn);
+  );
+
+  const summaryContainer = document.getElementById('tabsSummary');
+  TABS_SUMMARY.forEach((t, idx)=>
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (t.id==='FINALSUMMARY' ? ' active':''); //  Final Summary active
+    btn.textContent = t.label;
+    btn.dataset.fn = t.fn;
+    btn.onclick = onTabClick;
+    summaryContainer.appendChild(btn);
+  );
+
+
+function onTabClick(e)
+  const btns = document.querySelectorAll('.tab-btn');
+  btns.forEach(b=>b.classList.remove('active'));
+  e.currentTarget.classList.add('active');
+  const fnName = e.currentTarget.dataset.fn;
+  loadSheet(fnName);
+
+
+function showLoader(show)
+  loader.style.display = show ? 'block':'none';
+  tableArea.style.display = show ? 'none':'block';
+
+
+function loadSheet(fnName)
+  showLoader(true);
+  tableArea.innerHTML = '';
+  try
+    google.script.run.withSuccessHandler(res=>
+      showLoader(false);
+      renderTable(res);
+    ).withFailureHandler(err=>
+      showLoader(false);
+      tableArea.innerHTML = '<div class="center">Error: '+ (err.message || JSON.stringify(err)) +'</div>';
+    )[fnName]();
+  catch(e)
+    showLoader(false);
+    tableArea.innerHTML = '<div class="center">Client error: '+ e.toString() +'</div>';
+  
+
+
+function renderTable(res)
+  if(!res || !res.headers || !res.rows)
+    tableArea.innerHTML='<div class="center">No data</div>'; 
+    return; 
+  
+
+  const wrap = document.createElement('div'); 
+  wrap.className='table-wrap';
+  const table = document.createElement('table');
+
+  const thead = document.createElement('thead'); 
+  const trh = document.createElement('tr');
+  res.headers.forEach(h=>
+    const th=document.createElement('th'); 
+    th.textContent=h||''; 
+    trh.appendChild(th); 
+  );
+  thead.appendChild(trh); 
+  table.appendChild(thead);
+
+  const tbody=document.createElement('tbody');
+  if(res.rows.length===0)
+    const tr=document.createElement('tr'); 
+    const td=document.createElement('td'); 
+    td.colSpan=res.headers.length; 
+    td.textContent='No rows'; 
+    tr.appendChild(td); 
+    tbody.appendChild(tr);
+   else 
+    res.rows.forEach((r,i)=>
+      const tr=document.createElement('tr');
+      const isTotal = r[res.headers[0]] && r[res.headers[0]].toString().toLowerCase().includes('grand total');
+
+      res.headers.forEach((h,j)=>
+        const headerName = h.toString().trim().toLowerCase();
+
+        // Skip if part of merged cell
+        const skip = res.merges && res.merges.some(m=>
+          return m.row <= i && i < m.row + m.rowspan &&
+                 m.col <= j && j < m.col + m.colspan &&
+                 !(m.row===i && m.col===j);
+        );
+        if(skip) return;
+
+        const td=document.createElement('td');
+        td.textContent = r[h]!==undefined ? r[h] : '';
+
+        // Apply merged cell spans
+        if(res.merges)
+          const m = res.merges.find(mg => mg.row===i && mg.col===j);
+          if(m)
+            if(m.rowspan>1) td.rowSpan = m.rowspan;
+            if(m.colspan>1) td.colSpan = m.colspan;
+          
+        
+
+        // Apply background colors
+        if(res.colors && res.colors[i] && res.colors[i][j]) td.style.background = res.colors[i][j];
+
+        // Left-align branch names, applicant names, Allotment/Alloted Category
+        if(headerName.includes('hall ticket') || 
+           headerName.includes('applicant name') || 
+           headerName.includes('allotment') || 
+           headerName.includes('alloted') || j===0)
+          td.style.textAlign = 'left';
+         else 
+          td.style.textAlign = 'center';
+        
+
+        if(isTotal) td.style.fontWeight = 'bold';
+        tr.appendChild(td);
+      );
+      tbody.appendChild(tr);
+    );
+  
+
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  tableArea.innerHTML=''; 
+  tableArea.appendChild(wrap);
+
+  const cap = document.createElement('div'); 
+  cap.className='center'; 
+  cap.textContent = res.rows.length+' rows, '+res.headers.length+' columns';
+  tableArea.appendChild(cap);
+
+
+createTabs();
+setTimeout(()=>
+  document.querySelector('#tabsSummary .tab-btn.active').click(); //  open Final Summary first
+,120);
+</script>
+</body>
+</html>
+`;
+
+
+
+
+// ---------- SERVER SIDE FUNCTIONS ----------
+
+function getSheetData(sheetName)
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(sheetName);
+  if(!sheet) return headers:["Error"], rows:[["Sheet not found: "+sheetName]], colors:[], merges:[];
+
+  const values = sheet.getDataRange().getValues();
+  const backgrounds = sheet.getDataRange().getBackgrounds();
+  const mergedRanges = sheet.getDataRange().getMergedRanges();
+
+  const headers = values[0].map(h => h===undefined?'':h.toString());
+  const rows = [];
+  const colors = [];
+  const merges = [];
+
+  for(let i=1;i<values.length;i++)
+    const rowObj=;
+    const colorRow = [];
+    for(let j=0;j<headers.length;j++)
+      rowObj[headers[j]||('Col'+(j+1))]=values[i][j];
+      colorRow.push(backgrounds[i][j] || "#ffffff");
+    
+    rows.push(rowObj);
+    colors.push(colorRow);
+  
+
+  // Collect merged cell info
+  mergedRanges.forEach(range=>
+    const startRow = range.getRow() - 2; // skip header
+    const startCol = range.getColumn() - 1;
+    const numRows = range.getNumRows();
+    const numCols = range.getNumColumns();
+    merges.push(row:startRow, col:startCol, rowspan:numRows, colspan:numCols);
+  );
+
+  return headers: headers, rows: rows, colors: colors, merges: merges;
+
+
+
+// Convenience wrappers for sheets
+
+function getFinalCE() return getSheetData('final_CE'); 
+function getFinalCSE() return getSheetData('final_CSE'); 
+function getFinalCSM() return getSheetData('final_CSM'); 
+function getFinalECE() return getSheetData('final_ECE'); 
+function getFinalME() return getSheetData('final_ME'); 
+
+function getSummary() return getSheetData('summary'); 
+function getSummaryFinal() return getSheetData('Summary_Final');  //  added
+function Summary_Daily() return getSheetData('Summary_Daily'); 
+function getCategorySummary() return getSheetData('Category_Summary'); 
+function getMissingAll() return getSheetData('missing_all'); 
+function getTransferredAll() return getSheetData('transferred_all'); 
+

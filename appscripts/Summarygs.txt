@@ -1,0 +1,190 @@
+
+Menlo-Regular;
+;;;;;
+;;;;;
+
+;;;;;
+;;;;;
+
+
+
+
+
+
+function createSummarySheet() 
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const branches = ["CE", "CSE", "CSM", "ECE", "ME"];
+
+  const intakeMap = 
+    "CE": 48,
+    "CSE": 144,
+    "CSM": 96,
+    "ECE": 96,
+    "ME": 48
+  ;
+
+  let summary = [[
+    "Branch",
+    "Total Intake",
+    "Total Allotted",
+    "Unfilled",
+    "Allotted in Phase 3",
+    "Students Retained in Phase 1 & 2",
+    "Certificates ONLY (Phase 1 & 2)",
+    "Fee ONLY (Phase 1 & 2)",
+    "Both (Cert + Fee) (Phase 1 & 2)",
+    "Not Given Both but Reported (Phase 1 & 2)",
+    "Reported in Phase 3",
+    "Certificates ONLY in Phase 3",
+    "Fee ONLY in Phase 3",
+    "Both (Cert + Fee) in Phase 3",
+    "Not Given Both but Reported (Phase 3)",
+    "Total Admitted",
+    "To be Reported",
+    "Self Report Not Done"   //  now dynamic
+  ]];
+
+  let grandTotals = Array(summary[0].length - 1).fill(0);
+
+  branches.forEach(branch => 
+    let finalSheet = ss.getSheetByName("final_" + branch);
+    if (!finalSheet) return;
+
+    let data = finalSheet.getDataRange().getValues();
+    let headers = data.shift();
+    let idx = 
+      HallTicket: headers.indexOf("Hall Ticket"),
+      Phase: headers.indexOf("Phase"),
+      Certificates: headers.indexOf("Certificates"),
+      Fee: headers.indexOf("Fee"),
+      Reported: headers.indexOf("Reported / Not Reported")
+    ;
+
+    let intake = intakeMap[branch] || 0;
+
+    let totalAllotted = 0, allottedPhase3 = 0, studentsPhase1And2 = 0;
+    let certOnlyPhase1And2 = 0, feeOnlyPhase1And2 = 0, bothPhase1And2 = 0, notGivenBothPhase1And2 = 0;
+    let reportedPhase3 = 0, certOnlyPhase3 = 0, feeOnlyPhase3 = 0, bothPhase3 = 0, notGivenBothPhase3 = 0;
+    let selfReportNotDone = 0;
+
+    data.forEach(r => 
+      let ht = r[idx.HallTicket];
+      let phase = r[idx.Phase];
+      let cert = (r[idx.Certificates] || "").toString().trim().toUpperCase() === "YES";
+      let fee = (r[idx.Fee] || "").toString().trim().toUpperCase() === "YES";
+      let reported = (r[idx.Reported] || "").toString().trim().toUpperCase();
+
+      if (!ht) return;
+      totalAllotted++;
+
+      // Count Self Report Not Done
+      if (reported === "SELF REPORTING NOT DONE") 
+        selfReportNotDone++;
+      
+
+      // --- Phase 3 only ---
+      if (phase == "3") 
+        allottedPhase3++;
+        if (reported === "REPORTED") 
+          reportedPhase3++;
+          if (cert && !fee) certOnlyPhase3++;
+          else if (fee && !cert) feeOnlyPhase3++;
+          else if (cert && fee) bothPhase3++;
+          else if (!cert && !fee) notGivenBothPhase3++;
+        
+      
+
+      // --- Phase 1 & 2 only ---
+      if (phase == "1" || phase == "2") 
+        studentsPhase1And2++;
+        if (cert && !fee) certOnlyPhase1And2++;
+        else if (fee && !cert) feeOnlyPhase1And2++;
+        else if (cert && fee) bothPhase1And2++;
+        else if (!cert && !fee) notGivenBothPhase1And2++;
+      
+    );
+
+    let unfilled = intake - totalAllotted;
+
+    //  Total Admitted includes all reported types
+    let totalAdmitted =
+      certOnlyPhase1And2 + feeOnlyPhase1And2 + bothPhase1And2 + notGivenBothPhase1And2 +
+      certOnlyPhase3 + feeOnlyPhase3 + bothPhase3 + notGivenBothPhase3;
+
+    //  New formula for To be Reported
+    let toBeReported = allottedPhase3 - reportedPhase3 - selfReportNotDone;
+
+    let row = [
+      branch,
+      intake,
+      totalAllotted,
+      unfilled,
+      allottedPhase3,
+      studentsPhase1And2,
+      certOnlyPhase1And2,
+      feeOnlyPhase1And2,
+      bothPhase1And2,
+      notGivenBothPhase1And2,
+      reportedPhase3,
+      certOnlyPhase3,
+      feeOnlyPhase3,
+      bothPhase3,
+      notGivenBothPhase3,
+      totalAdmitted,
+      toBeReported,
+      selfReportNotDone   //  dynamic
+    ];
+
+    for (let i = 0; i < grandTotals.length; i++) 
+      grandTotals[i] += row[i + 1];
+    
+
+    summary.push(row);
+  );
+
+  summary.push(["Grand Total", ...grandTotals]);
+
+  let sheetName = "summary";
+  let oldSheet = ss.getSheetByName(sheetName);
+  if (oldSheet) ss.deleteSheet(oldSheet);
+  let newSheet = ss.insertSheet(sheetName);
+
+  newSheet.getRange(1, 1, summary.length, summary[0].length).setValues(summary);
+
+  // === Formatting for A4 Landscape Print ===
+  let headerRange = newSheet.getRange(1, 1, 1, summary[0].length);
+  headerRange.setFontWeight("bold").setBackground("#a4c2f4").setFontSize(12).setFontFamily("Times New Roman").setWrap(true);
+
+  // Apply alternating row colors
+  let colors = ["#fce5cd", "#d9d2e9", "#cfe2f3", "#fff2cc", "#e6b8af"];
+  for (let i = 0; i < branches.length; i++) 
+    newSheet.getRange(i + 2, 1, 1, summary[0].length)
+      .setBackground(colors[i % colors.length])
+      .setFontFamily("Times New Roman");
+  
+
+  let totalRow = newSheet.getRange(summary.length, 1, 1, summary[0].length);
+  totalRow.setFontWeight("bold").setBackground("#ead1dc").setFontFamily("Times New Roman");
+
+  // --- Increase font size for last two columns in Grand Total ---
+  newSheet.getRange(summary.length, summary[0].length - 2, 1, 3)
+    .setFontSize(14);
+
+  // Center align + wrap text everywhere
+  newSheet.getRange(1, 1, summary.length, summary[0].length)
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle")
+    .setFontSize(11)
+    .setFontFamily("Times New Roman")
+    .setWrap(true);
+
+  // Adjust column widths for A4 fit (landscape)
+  const colWidth = 70;
+  for (let i = 1; i <= summary[0].length; i++) 
+    newSheet.setColumnWidth(i, colWidth);
+  
+
+  newSheet.setRowHeights(1, summary.length, 35);
+
+

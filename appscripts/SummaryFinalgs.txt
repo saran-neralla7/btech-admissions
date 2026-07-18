@@ -1,0 +1,174 @@
+
+Menlo-Regular;
+;;;;;
+;;;;;
+
+;;;;;
+;;;;;
+
+
+
+
+
+
+function createSummaryFinalSheet() 
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const branches = ["CE", "CSE", "CSM", "ECE", "ME"];
+
+  const intakeMap = 
+    "CE": 48,
+    "CSE": 144,
+    "CSM": 96,
+    "ECE": 96,
+    "ME": 48
+  ;
+
+  let summaryFinal = [[
+    "Branch",
+    "Total Intake",
+    "Total Allotted",
+    "Unfilled",
+    "Certificates Only",
+    "Fee Only",
+    "Both (Cert + Fee)",
+    "Only Reported (no Certificate and Fee)", //  New column
+    "Total Reported",
+    "To be Reported",
+    "Self Report Not Done",
+    "Cancellation",
+    "Final Count"   //  Final Count = Total Reported - Cancellation
+  ]];
+
+  let grandTotals = Array(summaryFinal[0].length - 1).fill(0);
+
+  branches.forEach(branch => 
+    let finalSheet = ss.getSheetByName("final_" + branch);
+    if (!finalSheet) return;
+
+    let data = finalSheet.getDataRange().getValues();
+    let headers = data.shift();
+    let idx = 
+      HallTicket: headers.indexOf("Hall Ticket"),
+      Phase: headers.indexOf("Phase"),
+      Certificates: headers.indexOf("Certificates"),
+      Fee: headers.indexOf("Fee"),
+      Reported: headers.indexOf("Reported / Not Reported"),
+      Remarks: headers.indexOf("Remarks")
+    ;
+
+    let intake = intakeMap[branch] || 0;
+
+    let totalAllotted = 0;
+    let certOnly = 0, feeOnly = 0, both = 0, onlyReported = 0;
+    let totalReported = 0, selfReportNotDone = 0, cancellation = 0;
+    let allottedPhase3 = 0, reportedPhase3 = 0;
+
+    data.forEach(r => 
+      let ht = r[idx.HallTicket];
+      let phase = r[idx.Phase];
+      let cert = (r[idx.Certificates] || "").toString().trim().toUpperCase() === "YES";
+      let fee = (r[idx.Fee] || "").toString().trim().toUpperCase() === "YES";
+      let reported = (r[idx.Reported] || "").toString().trim().toUpperCase();
+      let remarks = (r[idx.Remarks] || "").toString().trim().toUpperCase();
+
+      if (!ht) return;
+      totalAllotted++;
+
+      // Self Report Not Done
+      if (reported === "SELF REPORTING NOT DONE") 
+        selfReportNotDone++;
+      
+
+      // Reported
+      if (reported === "REPORTED") 
+        totalReported++;
+        if (cert && !fee) certOnly++;
+        else if (fee && !cert) feeOnly++;
+        else if (cert && fee) both++;
+        else if (!cert && !fee) onlyReported++; //  Only Reported
+      
+
+      // Phase 3 tracking for "To be Reported"
+      if (phase == "3") 
+        allottedPhase3++;
+        if (reported === "REPORTED") 
+          reportedPhase3++;
+        
+      
+
+      // Cancellation
+      if (remarks === "NOT INTERESTED") 
+        cancellation++;
+      
+    );
+
+    let unfilled = intake - totalAllotted;
+
+    // To be Reported = Phase 3 Allotted  Phase 3 Reported  Self Report Not Done
+    let toBeReported = allottedPhase3 - reportedPhase3 - selfReportNotDone;
+
+    // Final Count = Total Reported - Cancellation
+    let finalCount = totalReported - cancellation;
+
+    let row = [
+      branch,
+      intake,
+      totalAllotted,
+      unfilled,
+      certOnly,
+      feeOnly,
+      both,
+      onlyReported, //  New column value
+      totalReported,
+      toBeReported,
+      selfReportNotDone,
+      cancellation,
+      finalCount
+    ];
+
+    for (let i = 0; i < grandTotals.length; i++) 
+      grandTotals[i] += row[i + 1];
+    
+
+    summaryFinal.push(row);
+  );
+
+  summaryFinal.push(["Grand Total", ...grandTotals]);
+
+  let sheetName = "Summary_Final";
+  let oldSheet = ss.getSheetByName(sheetName);
+  if (oldSheet) ss.deleteSheet(oldSheet);
+  let newSheet = ss.insertSheet(sheetName);
+
+  newSheet.getRange(1, 1, summaryFinal.length, summaryFinal[0].length).setValues(summaryFinal);
+
+  // === Formatting ===
+  let headerRange = newSheet.getRange(1, 1, 1, summaryFinal[0].length);
+  headerRange.setFontWeight("bold").setBackground("#b6d7a8").setFontSize(12).setFontFamily("Times New Roman").setWrap(true);
+
+  let colors = ["#f9cb9c", "#c9daf8", "#d0e0e3", "#fff2cc", "#ead1dc"];
+  for (let i = 0; i < branches.length; i++) 
+    newSheet.getRange(i + 2, 1, 1, summaryFinal[0].length)
+      .setBackground(colors[i % colors.length])
+      .setFontFamily("Times New Roman");
+  
+
+  let totalRow = newSheet.getRange(summaryFinal.length, 1, 1, summaryFinal[0].length);
+  totalRow.setFontWeight("bold").setBackground("#cfe2f3").setFontFamily("Times New Roman");
+
+  newSheet.getRange(1, 1, summaryFinal.length, summaryFinal[0].length)
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle")
+    .setFontSize(11)
+    .setFontFamily("Times New Roman")
+    .setWrap(true);
+
+  const colWidth = 85;
+  for (let i = 1; i <= summaryFinal[0].length; i++) 
+    newSheet.setColumnWidth(i, colWidth);
+  
+
+  newSheet.setRowHeights(1, summaryFinal.length, 30);
+
+

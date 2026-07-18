@@ -1,0 +1,218 @@
+
+Menlo-Regular;
+;;;;;
+;;;;;
+;
+;;;;;
+;;;;;
+;
+
+
+
+
+
+function createCategorySummary() 
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const branches = ["CE", "CSE", "CSM", "ECE", "ME"];
+  const genders = ["M", "F"];
+
+  // --- Step 1: Collect all caste categories across branches (dynamic) ---
+  let casteSet = new Set();
+  branches.forEach(branch => 
+    let sheet = ss.getSheetByName("final_" + branch);
+    if (!sheet) return;
+    let data = sheet.getDataRange().getValues();
+    if (data.length <= 1) return;
+    let headersRow = data.shift();
+    let casteIdx = headersRow.indexOf("Caste");
+    if (casteIdx === -1) throw new Error("Caste column missing in final_" + branch);
+    data.forEach(row => 
+      let caste = (row[casteIdx] || "").toString().trim().toUpperCase();
+      if (caste) casteSet.add(caste);
+    );
+  );
+
+  // Sort castes in a sensible stable order:
+  // Place OC and BC_* (sorted) first, then SC subgroups (sorted), then others alphabetically.
+  let allCastes = Array.from(casteSet);
+  allCastes.sort((a, b) => 
+    // helper precedence for ordering BC groups and OC and SC
+    function rank(c) 
+      if (c === "OC") return 0;
+      if (c.startsWith("BC_")) return 1 + c; // keep lexicographic among BC_
+      if (c.startsWith("SC")) return 100 + c;
+      if (c === "ST") return 200;
+      return 300 + c;
+    
+    const ra = rank(a).toString();
+    const rb = rank(b).toString();
+    if (ra < rb) return -1;
+    if (ra > rb) return 1;
+    return a.localeCompare(b);
+  );
+
+  // --- Build headers: Branch + each caste_gender column + combined SC_M/SC_F + Grand Total ---
+  let headers = ["Branch"];
+  allCastes.forEach(c => genders.forEach(g => headers.push(c + "_" + g)));
+  // combined SC columns (sum of all SC* subgroups)
+  headers.push("SC_M", "SC_F");
+  headers.push("Grand Total");
+
+  // Prepare data structure
+  let summary = [headers];
+  let grandTotals = Array(headers.length - 1).fill(0);
+
+  // --- Count for each branch ---
+  branches.forEach(branch => 
+    let sheet = ss.getSheetByName("final_" + branch);
+    if (!sheet) return;
+    let data = sheet.getDataRange().getValues();
+    if (data.length <= 1) 
+      // push zeros row if sheet present but empty
+      let zeroRow = [branch];
+      for (let i = 1; i < headers.length; i++) zeroRow.push(0);
+      summary.push(zeroRow);
+      return;
+    
+    let headersRow = data.shift();
+    let idx = 
+      Gender: headersRow.indexOf("Gender"),
+      Caste: headersRow.indexOf("Caste")
+    ;
+    if (idx.Gender === -1 || idx.Caste === -1) 
+      throw new Error("Gender or Caste column missing in final_" + branch);
+    
+
+    // initialize counts
+    let counts = ;
+    allCastes.forEach(c => genders.forEach(g => counts[c + "_" + g] = 0));
+    let scCombined =  M: 0, F: 0 ;
+    let branchTotal = 0;
+
+    data.forEach(row => 
+      let gender = (row[idx.Gender] || "").toString().trim().toUpperCase();
+      let caste = (row[idx.Caste] || "").toString().trim().toUpperCase();
+
+      // normalize gender
+      if (gender === "MALE") gender = "M";
+      if (gender === "FEMALE") gender = "F";
+      // some sheets might have "F" or "M" already; accept those.
+
+      if (!gender || !caste) return;
+
+      // try to canonicalize common variants (BCA -> BC_A etc.)
+      caste = caste.replace(/s+/g, "_")
+                   .replace(/^BCA$/, "BC_A")
+                   .replace(/^BCB$/, "BC_B")
+                   .replace(/^BCC$/, "BC_C")
+                   .replace(/^BCD$/, "BC_D")
+                   .replace(/^BCE$/, "BC_E");
+
+      let key = caste + "_" + gender;
+      if (counts.hasOwnProperty(key)) 
+        counts[key]++;
+        branchTotal++;
+        if (caste.startsWith("SC")) scCombined[gender]++;
+       else 
+        // if the caste/gender pair was not in the dynamic set (rare), still consider:
+        // - if caste starts with SC, add to combined SC
+        if (caste.startsWith("SC") && (gender === "M" || gender === "F")) 
+          scCombined[gender]++;
+          branchTotal++;
+        
+        // otherwise ignore because the column wasn't added dynamically (this shouldn't happen)
+      
+    );
+
+    // prepare row values
+    let row = [branch];
+    allCastes.forEach(c => genders.forEach(g => row.push(counts[c + "_" + g] || 0)));
+    row.push(scCombined.M, scCombined.F);
+    row.push(branchTotal);
+
+    // update grand totals
+    for (let i = 0; i < grandTotals.length; i++) grandTotals[i] += row[i + 1];
+
+    summary.push(row);
+  );
+
+  // Append grand total
+  summary.push(["Grand Total", ...grandTotals]);
+
+  // --- Write to sheet ---
+  const sheetName = "Category_Summary";
+  let oldSheet = ss.getSheetByName(sheetName);
+  if (oldSheet) ss.deleteSheet(oldSheet);
+  let newSheet = ss.insertSheet(sheetName);
+  newSheet.getRange(1, 1, summary.length, summary[0].length).setValues(summary);
+
+  // --- Formatting: borders, alignment, wrap, colours per caste pair ---
+  const numRows = summary.length;
+  const numCols = summary[0].length;
+  const fullRange = newSheet.getRange(1, 1, numRows, numCols);
+
+  // 1) Borders for all cells
+  fullRange.setBorder(true, true, true, true, true, true);
+
+  // 2) Alignment and wrap
+  fullRange.setHorizontalAlignment("center").setVerticalAlignment("middle").setWrap(true);
+
+  // 3) Header formatting
+  const headerRange = newSheet.getRange(1, 1, 1, numCols);
+  headerRange.setFontWeight("bold").setBackground("#cfe2f3").setFontFamily("Times New Roman").setFontSize(10);
+
+  // 4) Grand total row formatting
+  const totalRowRange = newSheet.getRange(numRows, 1, 1, numCols);
+  totalRowRange.setFontWeight("bold").setBackground("#f9cb9c").setFontFamily("Times New Roman");
+
+  // 5) Light unique pastel colours for each caste pair (M & F share same colour)
+  const pastelColors = [
+    "#fbe4e1", // light pink
+    "#e8f6ef", // light mint
+    "#f3e8ff", // light lavender
+    "#fff4cc", // light yellow
+    "#e6f0fa", // light blue
+    "#fdebd0", // peach
+    "#eaffea", // very light green
+    "#f7f0f8"  // pale lilac
+  ];
+  // Branch column (first col) keep white/light
+  newSheet.getRange(1, 1, numRows, 1).setBackground("#ffffff");
+
+  // Starting from column 2, each caste has 2 columns (M and F)  colour them in pairs
+  // Determine where the combined SC_M/SC_F and Grand Total are (last 3 columns)
+  const pairableColsCount = (numCols - 1) - 3; // subtract Branch col and 2 combined SC cols and Grand total => remaining are pairs
+  // pairableColsCount should be even; iterate in steps of 2
+  let colorIndex = 0;
+  let col = 2; // column index in sheet (1-based) where first caste_M is
+  const lastPairCol = 1 + pairableColsCount; // 1-based
+  while (col <= lastPairCol) 
+    const color = pastelColors[colorIndex % pastelColors.length];
+    // apply to both columns col and col+1 for all rows (including header and total)
+    newSheet.getRange(1, col, numRows, 2).setBackground(color);
+    colorIndex++;
+    col += 2;
+  
+
+  // Apply a distinct light colour for combined SC_M and SC_F columns (just before Grand Total)
+  const scMCol = numCols - 2; // SC_M
+  const scFCol = numCols - 1; // SC_F
+  newSheet.getRange(1, scMCol, numRows, 2).setBackground("#e8f1ff");
+
+  // Grand Total column - give a subtle highlight
+  newSheet.getRange(1, numCols, numRows, 1).setBackground("#fff2cc");
+
+  // 6) Set column widths and reasonable row heights
+  newSheet.setColumnWidth(1, 110); // Branch
+  for (let c = 2; c <= numCols; c++) 
+    newSheet.setColumnWidth(c, 70);
+  
+  newSheet.setRowHeights(1, numRows, 28);
+
+  // Freeze header row
+  newSheet.setFrozenRows(1);
+
+  // done
+
+

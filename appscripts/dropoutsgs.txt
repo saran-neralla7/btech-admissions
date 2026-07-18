@@ -1,0 +1,122 @@
+
+Menlo-Regular;
+;;;;;
+;;;;;
+
+;;;;;
+;;;;;
+
+
+
+
+
+
+function createMissingAndTransferredSheets() 
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const branches = ["CE", "CSE", "CSM", "ECE", "ME"];
+
+  // Collect all HallTickets from all *_3 sheets with their branch + allotted category + phase
+  let phase3Map = ;
+  branches.forEach(branch => 
+    let sheet3 = ss.getSheetByName(branch + "_3");
+    if (!sheet3) return;
+    let data3 = sheet3.getDataRange().getValues();
+    let headers3 = data3.shift();
+    let idxHT = headers3.indexOf("Hall Ticket");
+    let idxAllotted = headers3.indexOf("Allotted Category");
+    let idxPhase = headers3.indexOf("Phase");
+    data3.forEach(r => 
+      if (r[idxHT]) 
+        phase3Map[r[idxHT]] = 
+          branch: branch,
+          allotted: idxAllotted >= 0 ? r[idxAllotted] : "",
+          phase: idxPhase >= 0 ? r[idxPhase] : "3"
+        ;
+      
+    );
+  );
+
+  // Prepare results
+  let missingAll = [["Branch_2", "Hall Ticket", "Rank", "Applicant Name", "Gender", "Caste", "Phase", "Certificates", "Fee", "Remarks", "Amount"]];
+  let transferredAll = [["From Branch_2", "To Branch_3", "Hall Ticket", "Rank", "Applicant Name", "Gender", "Caste", "Phase_2", "Phase_3", "Allotted Category", "Certificates", "Fee", "Remarks", "Amount"]];
+
+  // Process each *_2 sheet
+  branches.forEach(branch => 
+    let sheet2 = ss.getSheetByName(branch + "_2");
+    if (!sheet2) return;
+
+    let data2 = sheet2.getDataRange().getValues();
+    let headers2 = data2.shift();
+    let idx2 = 
+      HallTicket: headers2.indexOf("Hall Ticket"),
+      Rank: headers2.indexOf("Rank"),
+      Applicant: headers2.indexOf("Applicant Name"),
+      Gender: headers2.indexOf("Gender"),
+      Caste: headers2.indexOf("Caste"),
+      Phase: headers2.indexOf("Phase"),
+      Certificates: headers2.indexOf("Certificates"),
+      Fee: headers2.indexOf("Fee"),
+      Remarks: headers2.indexOf("Remarks"),
+      Amount: headers2.indexOf("Amount")
+    ;
+
+    data2.forEach(r => 
+      let ht = r[idx2.HallTicket];
+      if (!ht) return;
+
+      if (!(ht in phase3Map)) 
+        // Missing completely
+        missingAll.push([
+          branch,
+          ht,
+          r[idx2.Rank],
+          r[idx2.Applicant],
+          r[idx2.Gender],
+          r[idx2.Caste],
+          r[idx2.Phase],
+          r[idx2.Certificates],
+          r[idx2.Fee],
+          r[idx2.Remarks],
+          r[idx2.Amount]
+        ]);
+       else if (phase3Map[ht].branch !== branch) 
+        // Transferred to another branch
+        transferredAll.push([
+          branch,                    // From
+          phase3Map[ht].branch,      // To
+          ht,
+          r[idx2.Rank],
+          r[idx2.Applicant],
+          r[idx2.Gender],
+          r[idx2.Caste],
+          r[idx2.Phase],             // Phase_2
+          phase3Map[ht].phase,       // Phase_3
+          phase3Map[ht].allotted,    // Allotted Category
+          r[idx2.Certificates],
+          r[idx2.Fee],
+          r[idx2.Remarks],
+          r[idx2.Amount]
+        ]);
+      
+    );
+  );
+
+  // Helper function to recreate sheet
+  function recreateSheet(name, data) 
+    let old = ss.getSheetByName(name);
+    if (old) ss.deleteSheet(old);
+    let s = ss.insertSheet(name);
+    if (data.length > 1) 
+      s.getRange(1, 1, data.length, data[0].length).setValues(data);
+      s.autoResizeColumns(1, data[0].length);
+     else 
+      s.getRange(1, 1).setValue("No data for " + name);
+    
+  
+
+  // Create both sheets
+  recreateSheet("missing_all", missingAll);
+  recreateSheet("transferred_all", transferredAll);
+
+

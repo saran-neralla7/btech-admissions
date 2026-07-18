@@ -1,0 +1,123 @@
+
+Menlo-Regular;
+;;;;;
+;;;;;
+
+;;;;;
+;;;;;
+
+
+
+
+
+
+function createFinalSheets() 
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const branches = ["CE", "CSE", "CSM", "ECE", "ME"];
+
+  // Build lookup of Phase 1 & 2 data across ALL branches
+  let phase2Lookup = ;
+  branches.forEach(b => 
+    let sh = ss.getSheetByName(b + "_2");
+    if (!sh) return;
+    let data = sh.getDataRange().getValues();
+    let headers = data.shift();
+    let colIndex = 
+      HallTicket: headers.indexOf("Hall Ticket"),
+      Certificates: headers.indexOf("Certificates"),
+      Fee: headers.indexOf("Fee"),
+      Remarks: headers.indexOf("Remarks"),
+      Amount: headers.indexOf("Amount"),
+      Phase: headers.indexOf("Phase")
+    ;
+    data.forEach(r => 
+      let ht = r[colIndex.HallTicket];
+      if (ht) 
+        phase2Lookup[ht] = 
+          Certificates: r[colIndex.Certificates],
+          Fee: r[colIndex.Fee],
+          Remarks: r[colIndex.Remarks],
+          Amount: r[colIndex.Amount],
+          Branch: b,
+          Phase: r[colIndex.Phase]
+        ;
+      
+    );
+  );
+
+  // Process each Branch_3 sheet
+  branches.forEach(branch => 
+    const phase3Sheet = ss.getSheetByName(branch + "_3");
+    if (!phase3Sheet) return;
+
+    let phase3Data = phase3Sheet.getDataRange().getValues();
+    let headers3 = phase3Data.shift();
+    let idx3 = 
+      HallTicket: headers3.indexOf("Hall Ticket"),
+      Rank: headers3.indexOf("Rank"),
+      Applicant: headers3.indexOf("Applicant Name"),
+      Gender: headers3.indexOf("Gender"),
+      Caste: headers3.indexOf("Caste"),
+      AllottedCategory: headers3.indexOf("Allotted Category"),
+      Phase: headers3.indexOf("Phase")
+    ;
+
+    // Final data with headers (added Allotted Category + Reported / Not Reported + Date)
+    let finalData = [[
+      "Hall Ticket",
+      "Rank",
+      "Applicant Name",
+      "Gender",
+      "Caste",
+      "Allotted Category",
+      "Phase",
+      "Certificates",
+      "Fee",
+      "Remarks",
+      "Amount",
+      "Previous Branch",
+      "Reported / Not Reported",
+      "Date"
+    ]];
+
+    // Include all students from Branch_3
+    phase3Data.forEach(r => 
+      let ht = r[idx3.HallTicket];
+      if (!ht) return; // skip empty rows
+
+      let extra = phase2Lookup[ht] || Certificates:"", Fee:"", Remarks:"", Amount:"", Branch:"";
+      finalData.push([
+        ht,
+        r[idx3.Rank],
+        r[idx3.Applicant],
+        r[idx3.Gender],
+        r[idx3.Caste],
+        r[idx3.AllottedCategory],
+        r[idx3.Phase],
+        extra.Certificates,
+        extra.Fee,
+        extra.Remarks,
+        extra.Amount,
+        extra.Branch,
+        "", // Reported / Not Reported (blank for manual entry)
+        ""  // Date (blank for manual entry)
+      ]);
+    );
+
+    // Recreate final sheet (delete if exists)
+    let finalName = "final_" + branch;
+    let oldSheet = ss.getSheetByName(finalName);
+    if (oldSheet) 
+      ss.deleteSheet(oldSheet);
+    
+    let finalSheet = ss.insertSheet(finalName);
+
+    // Write data
+    finalSheet.getRange(1, 1, finalData.length, finalData[0].length).setValues(finalData);
+
+    // Auto-resize columns
+    finalSheet.autoResizeColumns(1, finalData[0].length);
+  );
+
+

@@ -1,0 +1,156 @@
+
+Menlo-Regular;
+;;;;;
+;;;;;
+
+;;;;;
+;;;;;
+
+
+
+
+
+
+function createSummaryManagSheet() 
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const branches = ["CE", "CSE", "CSM", "ECE", "ME"];
+
+  // Intake per category
+  const intakeMap = 
+    "CE": CAT_A:42, EWS:6, CAT_B:18,
+    "CSE": CAT_A:126, EWS:18, CAT_B:54,
+    "CSM": CAT_A:84, EWS:12, CAT_B:36,
+    "ECE": CAT_A:84, EWS:12, CAT_B:36,
+    "ME": CAT_A:42, EWS:6, CAT_B:18
+  ;
+
+  // Management sheet for CAT-B reported
+  const manSheet = ss.getSheetByName("Management");
+  let manData = [];
+  let idxBranch = -1, idxReported = -1;
+  if (manSheet) 
+    manData = manSheet.getDataRange().getValues();
+    idxBranch = manData[0].indexOf("BRANCH");
+    idxReported = manData[0].indexOf("Reported/Not Reported");
+  
+
+  // Header
+  let summaryManag = [[
+    "Branch",
+    "Intake CAT-A", "Intake EWS", "Intake CAT-B", "Intake Total",
+    "Allotted CAT-A", "Allotted EWS", "Allotted Total",
+    "Reported CAT-A", "Reported EWS", "Reported Total",
+    "To be Reported CAT-A", "To be Reported EWS", "To be Reported CAT-B", "To be Reported Total"
+  ]];
+
+  let grandTotals = Array(summaryManag[0].length - 1).fill(0);
+
+  branches.forEach(branch => 
+    let sheet = ss.getSheetByName("final_" + branch);
+    if (!sheet) return;
+
+    let data = sheet.getDataRange().getValues();
+    let headers = data.shift();
+    let idx = 
+      AllottedCategory: headers.indexOf("Allotted Category"),
+      Reported: headers.indexOf("Reported / Not Reported")
+    ;
+
+    // Intake
+    let intakeCAT_A = intakeMap[branch].CAT_A;
+    let intakeEWS = intakeMap[branch].EWS;
+    let intakeCAT_B = intakeMap[branch].CAT_B;
+    let intakeTotal = intakeCAT_A + intakeEWS + intakeCAT_B;
+
+    // Initialize counts
+    let allottedCAT_A = 0, allottedEWS = 0;
+    let reportedCAT_A = 0, reportedEWS = 0;
+
+    data.forEach(r => 
+      let category = (r[idx.AllottedCategory] || "").toString().trim().toUpperCase();
+      let reported = (r[idx.Reported] || "").toString().trim().toUpperCase();
+
+      // Allotted
+      if (category.includes("EWS")) allottedEWS++;
+      else allottedCAT_A++;
+
+      // Reported
+      if (reported === "REPORTED") 
+        if (category.includes("EWS")) reportedEWS++;
+        else reportedCAT_A++;
+      
+    );
+
+    let allottedTotal = allottedCAT_A + allottedEWS;
+    let reportedTotal = reportedCAT_A + reportedEWS;
+
+    // CAT-B Reported from Management sheet
+    let reportedCAT_B = 0;
+    if (manData.length > 1 && idxBranch >= 0 && idxReported >= 0) 
+      reportedCAT_B = manData.slice(1).filter(r => 
+        return (r[idxBranch] || "").toString().trim().toUpperCase() === branch
+               && (r[idxReported] || "").toString().trim().toUpperCase() === "REPORTED";
+      ).length;
+    
+
+    // To be Reported
+    let toBeReportedCAT_A = allottedCAT_A - reportedCAT_A;
+    let toBeReportedEWS = allottedEWS - reportedEWS;
+    let toBeReportedCAT_B = intakeCAT_B - reportedCAT_B; //  Fixed as per Management sheet
+    let toBeReportedTotal = toBeReportedCAT_A + toBeReportedEWS + toBeReportedCAT_B;
+
+    let row = [
+      branch,
+      intakeCAT_A, intakeEWS, intakeCAT_B, intakeTotal,
+      allottedCAT_A, allottedEWS, allottedTotal,
+      reportedCAT_A, reportedEWS, reportedTotal,
+      toBeReportedCAT_A, toBeReportedEWS, toBeReportedCAT_B, toBeReportedTotal
+    ];
+
+    for (let i = 0; i < grandTotals.length; i++) 
+      grandTotals[i] += row[i + 1];
+    
+
+    summaryManag.push(row);
+  );
+
+  summaryManag.push(["Grand Total", ...grandTotals]);
+
+  // Write to sheet
+  let sheetName = "Summary_Manag";
+  let oldSheet = ss.getSheetByName(sheetName);
+  if (oldSheet) ss.deleteSheet(oldSheet);
+  let newSheet = ss.insertSheet(sheetName);
+
+  newSheet.getRange(1, 1, summaryManag.length, summaryManag[0].length).setValues(summaryManag);
+
+  // Formatting
+  let headerRange = newSheet.getRange(1, 1, 1, summaryManag[0].length);
+  headerRange.setFontWeight("bold").setBackground("#b6d7a8").setFontSize(12).setFontFamily("Times New Roman").setWrap(true);
+
+  let colors = ["#f9cb9c", "#c9daf8", "#d0e0e3", "#fff2cc", "#ead1dc"];
+  for (let i = 0; i < branches.length; i++) 
+    newSheet.getRange(i + 2, 1, 1, summaryManag[0].length)
+      .setBackground(colors[i % colors.length])
+      .setFontFamily("Times New Roman");
+  
+
+  let totalRow = newSheet.getRange(summaryManag.length, 1, 1, summaryManag[0].length);
+  totalRow.setFontWeight("bold").setBackground("#cfe2f3").setFontFamily("Times New Roman");
+
+  newSheet.getRange(1, 1, summaryManag.length, summaryManag[0].length)
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle")
+    .setFontSize(11)
+    .setFontFamily("Times New Roman")
+    .setWrap(true);
+
+  const colWidth = 85;
+  for (let i = 1; i <= summaryManag[0].length; i++) 
+    newSheet.setColumnWidth(i, colWidth);
+  
+
+  newSheet.setRowHeights(1, summaryManag.length, 30);
+
+

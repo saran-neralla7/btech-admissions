@@ -1,0 +1,175 @@
+
+Menlo-Regular;
+;;;;;
+;;;;;
+;
+;;;;;
+;;;;;
+;
+
+
+
+
+
+function createDailySummarySheet() 
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const branches = ["CE", "CSE", "CSM", "ECE", "ME"];
+  
+  let dateMap = ; // dateStr => branch => counts
+
+  // Step 1: Process Phase 3 students
+  branches.forEach(branch => 
+    const finalSheet = ss.getSheetByName("final_" + branch);
+    if (!finalSheet) return;
+
+    const data = finalSheet.getDataRange().getValues();
+    const headers = data.shift();
+
+    const idx = 
+      Phase: headers.indexOf("Phase"),
+      Certificates: headers.indexOf("Certificates"),
+      Fee: headers.indexOf("Fee"),
+      Reported: headers.indexOf("Reported / Not Reported"),
+      Date: headers.indexOf("Date")
+    ;
+
+    data.forEach(r => 
+      // ---- Phase check ----
+      const phaseCell = (r[idx.Phase] || "").toString().trim();
+      if (phaseCell !== "3") return;
+
+      // ---- Reported check ----
+      const reportedCell = (r[idx.Reported] || "").toString().trim().toUpperCase();
+      if (reportedCell !== "REPORTED") return;
+
+      // ---- Date check ----
+      const dateCell = r[idx.Date];
+      if (!dateCell) return;
+
+      let dateStr;
+
+      // If it's a Date object
+      if (Object.prototype.toString.call(dateCell) === "[object Date]") 
+        const day = ("0" + dateCell.getDate()).slice(-2);
+        const month = ("0" + (dateCell.getMonth() + 1)).slice(-2);
+        const year = dateCell.getFullYear();
+        dateStr = `$day-$month-$year`;
+       
+      // If it's a string in DD-MM-YYYY
+      else if (typeof dateCell === "string") 
+        const trimmed = dateCell.trim().replace(/s+/g, "");
+        if (/^d2-d2-d4$/.test(trimmed)) 
+          dateStr = trimmed; // use text directly
+         else 
+          return; // invalid format
+        
+       else 
+        return;
+      
+
+      // ---- Initialize counters ----
+      if (!dateMap[dateStr]) dateMap[dateStr] = ;
+      if (!dateMap[dateStr][branch]) 
+        dateMap[dateStr][branch] =  reportedCount: 0, certOnly: 0, feeOnly: 0, both: 0 ;
+      
+
+      // ---- Count categories ----
+      const cert = (r[idx.Certificates] || "").toString().trim().toUpperCase() === "YES";
+      const fee = (r[idx.Fee] || "").toString().trim().toUpperCase() === "YES";
+
+      dateMap[dateStr][branch].reportedCount++;
+      if (cert && !fee) dateMap[dateStr][branch].certOnly++;
+      else if (fee && !cert) dateMap[dateStr][branch].feeOnly++;
+      else if (cert && fee) dateMap[dateStr][branch].both++;
+    );
+  );
+
+  // Step 2: Build summary table
+  let summary = [["Date","Branch","Reported in Phase 3","Certificates Only","Fee Only","Both (Cert + Fee)","Total"]];
+  let grandReported=0, grandCert=0, grandFee=0, grandBoth=0, grandTotal=0;
+
+  // Sort dates earliest first
+  const sortedDates = Object.keys(dateMap).sort((a,b)=> 
+    const [da,ma,ya] = a.split("-").map(Number);
+    const [db,mb,yb] = b.split("-").map(Number);
+    return new Date(ya, ma-1, da) - new Date(yb, mb-1, db);
+  );
+
+  // Step 3: Create sheet
+  const sheetName = "Summary_Daily";
+  let oldSheet = ss.getSheetByName(sheetName);
+  if (oldSheet) ss.deleteSheet(oldSheet);
+  const newSheet = ss.insertSheet(sheetName);
+
+  sortedDates.forEach(dateStr => 
+    const branchData = dateMap[dateStr];
+    let dailyReported=0, dailyCert=0, dailyFee=0, dailyBoth=0, dailyTotal=0;
+    const startRow = summary.length + 1;
+
+    branches.forEach(branch => 
+      const b = branchData[branch] ||  reportedCount:0, certOnly:0, feeOnly:0, both:0 ;
+      const total = b.certOnly + b.feeOnly + b.both;
+      summary.push([dateStr, branch, b.reportedCount, b.certOnly, b.feeOnly, b.both, total]);
+
+      dailyReported += b.reportedCount;
+      dailyCert += b.certOnly;
+      dailyFee += b.feeOnly;
+      dailyBoth += b.both;
+      dailyTotal += total;
+    );
+
+    // Daily total row
+    summary.push([dateStr,"Daily Total", dailyReported, dailyCert, dailyFee, dailyBoth, dailyTotal]);
+
+    grandReported += dailyReported;
+    grandCert += dailyCert;
+    grandFee += dailyFee;
+    grandBoth += dailyBoth;
+    grandTotal += dailyTotal;
+
+    const endRow = summary.length;
+    mergeDateCells(newSheet, startRow, endRow, 1);
+  );
+
+  // Grand total row
+  summary.push(["Grand Total","",""+grandReported,""+grandCert,""+grandFee,""+grandBoth,""+grandTotal]);
+
+  // Write all values to sheet
+  newSheet.getRange(1,1,summary.length,summary[0].length).setValues(summary);
+
+  // Formatting
+  newSheet.getRange(1,1,1,summary[0].length)
+    .setFontWeight("bold").setBackground("#a4c2f4").setFontSize(12).setWrap(true);
+
+  for(let i=1;i<summary.length;i++)
+    const row = summary[i];
+    let range = newSheet.getRange(i+1,1,1,summary[0].length);
+
+    if(row[1]==="Daily Total" || row[1]==="Grand Total")
+      range.setFontWeight("bold").setFontColor("red");
+      if(row[1]==="Daily Total") range.setBackground("#ffd966");
+      if(row[1]==="Grand Total") range.setBackground("#ead1dc");
+     else 
+      const color = i%2===0 ? "#fce5cd" : "#d9d2e9";
+      range.setBackground(color);
+    
+  
+
+  newSheet.getRange(1,1,summary.length,summary[0].length)
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle")
+    .setFontSize(11)
+    .setWrap(true);
+
+  for(let i=1;i<=summary[0].length;i++) newSheet.setColumnWidth(i,80);
+  newSheet.setRowHeights(1,summary.length,35);
+
+  // Helper: Merge date cells
+  function mergeDateCells(sheet,startRow,endRow,col)
+    if(startRow<=endRow)
+      sheet.getRange(startRow,col,endRow-startRow,1).mergeVertically();
+    
+  
+
+

@@ -1,0 +1,313 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fnil\fcharset0 Menlo-Regular;}
+{\colortbl;\red255\green255\blue255;\red77\green80\blue85;\red246\green247\blue249;\red46\green49\blue51;
+\red20\green67\blue174;\red0\green0\blue0;\red186\green6\blue115;\red162\green0\blue16;\red18\green115\blue126;
+}
+{\*\expandedcolortbl;;\cssrgb\c37255\c38824\c40784;\cssrgb\c97255\c97647\c98039;\cssrgb\c23529\c25098\c26275;
+\cssrgb\c9412\c35294\c73725;\cssrgb\c0\c0\c0;\cssrgb\c78824\c15294\c52549;\cssrgb\c70196\c7843\c7059;\cssrgb\c3529\c52157\c56863;
+}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\deftab720
+\pard\pardeftab720\partightenfactor0
+
+\f0\fs26 \cf2 \cb3 \expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec2 // -------------------- GVP Counselling Report 2025 Web App --------------------\cf4 \cb1 \strokec4 \
+\
+\cf2 \cb3 \strokec2 // Main entry point for web app\cf4 \cb1 \strokec4 \
+\pard\pardeftab720\partightenfactor0
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 doGet\strokec4 (\strokec6 e\strokec4 ) \{\cb1 \
+\pard\pardeftab720\partightenfactor0
+\cf4 \cb3   \cf5 \strokec5 return\cf4 \strokec4  \cf7 \strokec7 HtmlService\cf4 \strokec4 .\strokec6 createHtmlOutput\strokec4 (\strokec6 htmlTemplate\strokec4 ())\cb1 \
+\cb3     .\strokec6 setTitle\strokec4 (\cf8 \strokec8 "GVP Counselling Report 2025"\cf4 \strokec4 )\cb1 \
+\cb3     .\strokec6 setXFrameOptionsMode\strokec4 (\cf7 \strokec7 HtmlService\cf4 \strokec4 .\cf7 \strokec7 XFrameOptionsMode\cf4 \strokec4 .\cf7 \strokec7 ALLOWALL\cf4 \strokec4 );\cb1 \
+\cb3 \}\cb1 \
+\
+\pard\pardeftab720\partightenfactor0
+\cf2 \cb3 \strokec2 // ---------- HTML embedded inside GS ----------\cf4 \cb1 \strokec4 \
+\pard\pardeftab720\partightenfactor0
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 htmlTemplate\strokec4 () \{\cb1 \
+\pard\pardeftab720\partightenfactor0
+\cf4 \cb3   \cf5 \strokec5 return\cf4 \strokec4  \cf8 \strokec8 `\cf4 \cb1 \strokec4 \
+\pard\pardeftab720\partightenfactor0
+\cf8 \cb3 \strokec8 <!DOCTYPE html>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 <html>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 <head>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 <meta charset="UTF-8">\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 <meta name="viewport" content="width=device-width, initial-scale=1">\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 <title>GVP Counselling Report 2025</title>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 <style>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 body \{ font-family: Arial, sans-serif; margin:0; padding:0; background:#f9f9f9; color:#222;\}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .page \{ max-width:1100px; margin:0 auto; padding:12px;\}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .brand \{ text-align:center; padding:14px 8px 6px 8px; background:#f0f4ff; border-radius:6px; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .brand h1 \{ margin:6px 0; font-size:16px; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .brand h2 \{ margin:4px 0; font-size:13px; font-weight:600; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .brand p \{ margin:6px 0; font-size:12px; color:#333; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .tabs \{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center;\}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .tab-row \{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:6px; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .tab-btn \{ background:#1976d2; color:#fff; border:none; padding:8px 10px; border-radius:6px; cursor:pointer; min-width:66px; text-align:center; font-weight:600; white-space:nowrap; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .tab-btn.active \{ background:#0b4fa0; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .panel \{ margin-top:14px; background:#fff; border-radius:8px; padding:12px; box-shadow:0 1px 4px rgba(0,0,0,0.08); \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .table-wrap \{ overflow:auto; max-width:100%; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 table \{ border-collapse:collapse; width:100%; min-width:800px; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 th,td \{ padding:6px; border:1px solid #ccc; text-align:center; vertical-align:middle; font-size:12px; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 th \{ background:#eef5ff; font-weight:700; position:sticky; top:0; z-index:2; \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 .center \{ display:flex; justify-content:center; align-items:center; margin-top:6px; font-size:12px; color:#555;\}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 @media(max-width:520px)\{ \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   .brand h1\{font-size:14px;\} \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   .brand h2\{font-size:11px;\} \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   th,td\{padding:4px;font-size:10px;\} \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   .tab-btn\{font-size:10px;padding:6px; min-width:50px;\}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 </style>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 </head>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 <body>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 <div class="page">\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   <div class="brand">\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     <h1>GAYATRI VIDYA PARISHAD COLLEGE FOR DEGREE AND PG COURSES (A)</h1>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     <h2>Affiliated to Andhra University || Accredited by NAAC and NBA</h2>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     <p>VISAKHAPATNAM</p>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     <h2 style="margin:4px 0; font-weight:600; font-size:14px;">ENGINEERING AND TECHNOLOGY</h2>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     <h2 style="margin:6px 0; font-weight:bold; text-decoration:underline; font-size:16px;">\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       EAPCET-2025 COUNSELLING REPORT ANALYSIS\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     </h2>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   </div>\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8   <!-- Tabs in two rows -->\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   <div class="tab-row" id="tabsBranches"></div>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   <div class="tab-row" id="tabsSummary"></div>\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8   <div id="content" class="panel">\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     <div id="loader" class="center">Loading\'85</div>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     <div id="tableArea"></div>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   </div>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 </div>\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 <script>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 const TABS_BRANCHES = [\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'CE', label:'CE', fn:'getFinalCE'\},\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'CSE', label:'CSE', fn:'getFinalCSE'\},\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'CSM', label:'CSM', fn:'getFinalCSM'\},\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'ECE', label:'ECE', fn:'getFinalECE'\},\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'ME', label:'ME', fn:'getFinalME'\}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 ];\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 const TABS_SUMMARY = [\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'SUMMARY', label:'Summary', fn:'getSummary'\},\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'FINALSUMMARY', label:'Final Summary', fn:'getSummaryFinal'\}, // \uc0\u9989  added\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'DAILYSUM', label:'Daily Summary', fn:'Summary_Daily'\},\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'CATEGORY', label:'Category Wise Summary', fn:'getCategorySummary'\},\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'DROPOUTS', label:'Dropouts', fn:'getMissingAll'\},\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \{id:'SLIDED', label:'Slided', fn:'getTransferredAll'\}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 ];\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 const tableArea = document.getElementById('tableArea');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 const loader = document.getElementById('loader');\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 function createTabs()\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   const branchesContainer = document.getElementById('tabsBranches');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   TABS_BRANCHES.forEach((t, idx)=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     const btn = document.createElement('button');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     btn.className = 'tab-btn';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     btn.textContent = t.label;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     btn.dataset.fn = t.fn;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     btn.onclick = onTabClick;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     branchesContainer.appendChild(btn);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \});\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8   const summaryContainer = document.getElementById('tabsSummary');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   TABS_SUMMARY.forEach((t, idx)=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     const btn = document.createElement('button');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     btn.className = 'tab-btn' + (t.id==='FINALSUMMARY' ? ' active':''); // \uc0\u9989  Final Summary active\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     btn.textContent = t.label;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     btn.dataset.fn = t.fn;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     btn.onclick = onTabClick;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     summaryContainer.appendChild(btn);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \});\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 function onTabClick(e)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   const btns = document.querySelectorAll('.tab-btn');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   btns.forEach(b=>b.classList.remove('active'));\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   e.currentTarget.classList.add('active');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   const fnName = e.currentTarget.dataset.fn;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   loadSheet(fnName);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 function showLoader(show)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   loader.style.display = show ? 'block':'none';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   tableArea.style.display = show ? 'none':'block';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 function loadSheet(fnName)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   showLoader(true);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   tableArea.innerHTML = '';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   try\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     google.script.run.withSuccessHandler(res=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       showLoader(false);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       renderTable(res);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     \}).withFailureHandler(err=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       showLoader(false);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       tableArea.innerHTML = '<div class="center">Error: '+ (err.message || JSON.stringify(err)) +'</div>';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     \})[fnName]();\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \}catch(e)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     showLoader(false);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     tableArea.innerHTML = '<div class="center">Client error: '+ e.toString() +'</div>';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 function renderTable(res)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   if(!res || !res.headers || !res.rows)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     tableArea.innerHTML='<div class="center">No data</div>'; \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     return; \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8   const wrap = document.createElement('div'); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   wrap.className='table-wrap';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   const table = document.createElement('table');\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8   const thead = document.createElement('thead'); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   const trh = document.createElement('tr');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   res.headers.forEach(h=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     const th=document.createElement('th'); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     th.textContent=h||''; \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     trh.appendChild(th); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \});\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   thead.appendChild(trh); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   table.appendChild(thead);\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8   const tbody=document.createElement('tbody');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   if(res.rows.length===0)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     const tr=document.createElement('tr'); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     const td=document.createElement('td'); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     td.colSpan=res.headers.length; \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     td.textContent='No rows'; \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     tr.appendChild(td); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     tbody.appendChild(tr);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \} else \{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     res.rows.forEach((r,i)=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       const tr=document.createElement('tr');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       const isTotal = r[res.headers[0]] && r[res.headers[0]].toString().toLowerCase().includes('grand total');\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8       res.headers.forEach((h,j)=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         const headerName = h.toString().trim().toLowerCase();\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8         // Skip if part of merged cell\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         const skip = res.merges && res.merges.some(m=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8           return m.row <= i && i < m.row + m.rowspan &&\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8                  m.col <= j && j < m.col + m.colspan &&\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8                  !(m.row===i && m.col===j);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         \});\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         if(skip) return;\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8         const td=document.createElement('td');\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         td.textContent = r[h]!==undefined ? r[h] : '';\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8         // Apply merged cell spans\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         if(res.merges)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8           const m = res.merges.find(mg => mg.row===i && mg.col===j);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8           if(m)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8             if(m.rowspan>1) td.rowSpan = m.rowspan;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8             if(m.colspan>1) td.colSpan = m.colspan;\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8           \}\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8         // Apply background colors\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         if(res.colors && res.colors[i] && res.colors[i][j]) td.style.background = res.colors[i][j];\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8         // Left-align branch names, applicant names, Allotment/Alloted Category\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         if(headerName.includes('hall ticket') || \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8            headerName.includes('applicant name') || \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8            headerName.includes('allotment') || \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8            headerName.includes('alloted') || j===0)\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8           td.style.textAlign = 'left';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         \} else \{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8           td.style.textAlign = 'center';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8         if(isTotal) td.style.fontWeight = 'bold';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8         tr.appendChild(td);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       \});\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8       tbody.appendChild(tr);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8     \});\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8   table.appendChild(tbody);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   wrap.appendChild(table);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   tableArea.innerHTML=''; \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   tableArea.appendChild(wrap);\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8   const cap = document.createElement('div'); \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   cap.className='center'; \cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   cap.textContent = res.rows.length+' rows, '+res.headers.length+' columns';\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   tableArea.appendChild(cap);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 \}\cf4 \cb1 \strokec4 \
+\
+\cf8 \cb3 \strokec8 createTabs();\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 setTimeout(()=>\{\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8   document.querySelector('#tabsSummary .tab-btn.active').click(); // \uc0\u9989  open Final Summary first\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 \},120);\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 </script>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 </body>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 </html>\cf4 \cb1 \strokec4 \
+\cf8 \cb3 \strokec8 `\cf4 \strokec4 ;\cb1 \
+\pard\pardeftab720\partightenfactor0
+\cf4 \cb3 \}\cb1 \
+\
+\pard\pardeftab720\partightenfactor0
+\cf2 \cb3 \strokec2 // ---------- SERVER SIDE FUNCTIONS ----------\cf4 \cb1 \strokec4 \
+\pard\pardeftab720\partightenfactor0
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\strokec6 sheetName\strokec4 )\{\cb1 \
+\pard\pardeftab720\partightenfactor0
+\cf4 \cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 ss\strokec4  = \cf7 \strokec7 SpreadsheetApp\cf4 \strokec4 .\strokec6 getActiveSpreadsheet\strokec4 ();\cb1 \
+\cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 sheet\strokec4  = \strokec6 ss\strokec4 .\strokec6 getSheetByName\strokec4 (\strokec6 sheetName\strokec4 );\cb1 \
+\cb3   \cf5 \strokec5 if\cf4 \strokec4 (!\strokec6 sheet\strokec4 ) \cf5 \strokec5 return\cf4 \strokec4  \{\strokec6 headers\strokec4 :[\cf8 \strokec8 "Error"\cf4 \strokec4 ], \strokec6 rows\strokec4 :[[\cf8 \strokec8 "Sheet not found: "\cf4 \strokec4 +\strokec6 sheetName\strokec4 ]], \strokec6 colors\strokec4 :[], \strokec6 merges\strokec4 :[]\};\cb1 \
+\
+\cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 values\strokec4  = \strokec6 sheet\strokec4 .\strokec6 getDataRange\strokec4 ().\strokec6 getValues\strokec4 ();\cb1 \
+\cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 backgrounds\strokec4  = \strokec6 sheet\strokec4 .\strokec6 getDataRange\strokec4 ().\strokec6 getBackgrounds\strokec4 ();\cb1 \
+\cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 mergedRanges\strokec4  = \strokec6 sheet\strokec4 .\strokec6 getDataRange\strokec4 ().\strokec6 getMergedRanges\strokec4 ();\cb1 \
+\
+\cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 headers\strokec4  = \strokec6 values\strokec4 [\cf9 \strokec9 0\cf4 \strokec4 ].\strokec6 map\strokec4 (\strokec6 h\strokec4  => \strokec6 h\strokec4 ===\cf5 \strokec5 undefined\cf4 \strokec4 ?\cf8 \strokec8 ''\cf4 \strokec4 :\strokec6 h\strokec4 .\strokec6 toString\strokec4 ());\cb1 \
+\cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 rows\strokec4  = [];\cb1 \
+\cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 colors\strokec4  = [];\cb1 \
+\cb3   \cf5 \strokec5 const\cf4 \strokec4  \strokec6 merges\strokec4  = [];\cb1 \
+\
+\cb3   \cf5 \strokec5 for\cf4 \strokec4 (\cf5 \strokec5 let\cf4 \strokec4  \strokec6 i\strokec4 =\cf9 \strokec9 1\cf4 \strokec4 ;\strokec6 i\strokec4 <\strokec6 values\strokec4 .\strokec6 length\strokec4 ;\strokec6 i\strokec4 ++)\{\cb1 \
+\cb3     \cf5 \strokec5 const\cf4 \strokec4  \strokec6 rowObj\strokec4 =\{\};\cb1 \
+\cb3     \cf5 \strokec5 const\cf4 \strokec4  \strokec6 colorRow\strokec4  = [];\cb1 \
+\cb3     \cf5 \strokec5 for\cf4 \strokec4 (\cf5 \strokec5 let\cf4 \strokec4  \strokec6 j\strokec4 =\cf9 \strokec9 0\cf4 \strokec4 ;\strokec6 j\strokec4 <\strokec6 headers\strokec4 .\strokec6 length\strokec4 ;\strokec6 j\strokec4 ++)\{\cb1 \
+\cb3       \strokec6 rowObj\strokec4 [\strokec6 headers\strokec4 [\strokec6 j\strokec4 ]||(\cf8 \strokec8 'Col'\cf4 \strokec4 +(\strokec6 j\strokec4 +\cf9 \strokec9 1\cf4 \strokec4 ))]=\strokec6 values\strokec4 [\strokec6 i\strokec4 ][\strokec6 j\strokec4 ];\cb1 \
+\cb3       \strokec6 colorRow\strokec4 .\strokec6 push\strokec4 (\strokec6 backgrounds\strokec4 [\strokec6 i\strokec4 ][\strokec6 j\strokec4 ] || \cf8 \strokec8 "#ffffff"\cf4 \strokec4 );\cb1 \
+\cb3     \}\cb1 \
+\cb3     \strokec6 rows\strokec4 .\strokec6 push\strokec4 (\strokec6 rowObj\strokec4 );\cb1 \
+\cb3     \strokec6 colors\strokec4 .\strokec6 push\strokec4 (\strokec6 colorRow\strokec4 );\cb1 \
+\cb3   \}\cb1 \
+\
+\cb3   \cf2 \strokec2 // Collect merged cell info\cf4 \cb1 \strokec4 \
+\cb3   \strokec6 mergedRanges\strokec4 .\strokec6 forEach\strokec4 (\strokec6 range\strokec4 =>\{\cb1 \
+\cb3     \cf5 \strokec5 const\cf4 \strokec4  \strokec6 startRow\strokec4  = \strokec6 range\strokec4 .\strokec6 getRow\strokec4 () - \cf9 \strokec9 2\cf4 \strokec4 ; \cf2 \strokec2 // skip header\cf4 \cb1 \strokec4 \
+\cb3     \cf5 \strokec5 const\cf4 \strokec4  \strokec6 startCol\strokec4  = \strokec6 range\strokec4 .\strokec6 getColumn\strokec4 () - \cf9 \strokec9 1\cf4 \strokec4 ;\cb1 \
+\cb3     \cf5 \strokec5 const\cf4 \strokec4  \strokec6 numRows\strokec4  = \strokec6 range\strokec4 .\strokec6 getNumRows\strokec4 ();\cb1 \
+\cb3     \cf5 \strokec5 const\cf4 \strokec4  \strokec6 numCols\strokec4  = \strokec6 range\strokec4 .\strokec6 getNumColumns\strokec4 ();\cb1 \
+\cb3     \strokec6 merges\strokec4 .\strokec6 push\strokec4 (\{\strokec6 row\strokec4 :\strokec6 startRow\strokec4 , \strokec6 col\strokec4 :\strokec6 startCol\strokec4 , \strokec6 rowspan\strokec4 :\strokec6 numRows\strokec4 , \strokec6 colspan\strokec4 :\strokec6 numCols\strokec4 \});\cb1 \
+\cb3   \});\cb1 \
+\
+\cb3   \cf5 \strokec5 return\cf4 \strokec4  \{\strokec6 headers\strokec4 : \strokec6 headers\strokec4 , \strokec6 rows\strokec4 : \strokec6 rows\strokec4 , \strokec6 colors\strokec4 : \strokec6 colors\strokec4 , \strokec6 merges\strokec4 : \strokec6 merges\strokec4 \};\cb1 \
+\cb3 \}\cb1 \
+\
+\pard\pardeftab720\partightenfactor0
+\cf2 \cb3 \strokec2 // Convenience wrappers for sheets\cf4 \cb1 \strokec4 \
+\pard\pardeftab720\partightenfactor0
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getFinalCE\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'final_CE'\cf4 \strokec4 ); \}\cb1 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getFinalCSE\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'final_CSE'\cf4 \strokec4 ); \}\cb1 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getFinalCSM\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'final_CSM'\cf4 \strokec4 ); \}\cb1 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getFinalECE\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'final_ECE'\cf4 \strokec4 ); \}\cb1 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getFinalME\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'final_ME'\cf4 \strokec4 ); \}\cb1 \
+\
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getSummary\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'summary'\cf4 \strokec4 ); \}\cb1 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getSummaryFinal\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'Summary_Final'\cf4 \strokec4 ); \} \cf2 \strokec2 // \uc0\u9989  added\cf4 \cb1 \strokec4 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \cf7 \strokec7 Summary_Daily\cf4 \strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'Summary_Daily'\cf4 \strokec4 ); \}\cb1 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getCategorySummary\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'Category_Summary'\cf4 \strokec4 ); \}\cb1 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getMissingAll\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'missing_all'\cf4 \strokec4 ); \}\cb1 \
+\cf5 \cb3 \strokec5 function\cf4 \strokec4  \strokec6 getTransferredAll\strokec4 ()\{ \cf5 \strokec5 return\cf4 \strokec4  \strokec6 getSheetData\strokec4 (\cf8 \strokec8 'transferred_all'\cf4 \strokec4 ); \}\cb1 \
+\
+}
